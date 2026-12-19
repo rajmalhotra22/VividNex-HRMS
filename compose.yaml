@@ -1,0 +1,71 @@
+services:
+  api:
+    build: ./backend
+    environment:
+      MONGO_URI: ${MONGO_URI:?Provide a replica set URI}
+      JWT_SECRET: ${JWT_SECRET:?Provide a signing secret}
+      CLIENT_URL: ${CLIENT_URL:?Provide the HTTPS application origin}
+      ONBOARDING_BANK_ENCRYPTION_KEY: ${ONBOARDING_BANK_ENCRYPTION_KEY:-}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-}
+      PASSWORD_MAX_AGE_DAYS: ${PASSWORD_MAX_AGE_DAYS:-0}
+      LOGIN_CAPTCHA: ${LOGIN_CAPTCHA:-false}
+      ATTENDANCE_IMPORT: ${ATTENDANCE_IMPORT:-false}
+      ACTIVITY_SIGNING_KEY: ${ACTIVITY_SIGNING_KEY:-}
+      NOTIFICATIONS_ENABLED: ${NOTIFICATIONS_ENABLED:-true}
+      FINANCE_REVIEWERS: ${FINANCE_REVIEWERS:-}
+      SURVEY_SECRET: ${SURVEY_SECRET:-}
+      ONBOARDING_STORAGE_DIR: /var/lib/vividnex/documents
+      LEARNING_STORAGE_DIR: /var/lib/vividnex/learning
+      OFFBOARDING_STORAGE_DIR: /var/lib/vividnex/exits
+      DOCUMENT_STORAGE_PROVIDER: ${DOCUMENT_STORAGE_PROVIDER:-local}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_PROVIDER: ${AI_PROVIDER:-openai-compatible}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      HOLIDAY_PUBLISH: ${HOLIDAY_PUBLISH:-false}
+      GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-}
+      GOOGLE_CALENDAR_TOKEN: ${GOOGLE_CALENDAR_TOKEN:-}
+      OUTLOOK_CALENDAR_ID: ${OUTLOOK_CALENDAR_ID:-}
+      OUTLOOK_CALENDAR_TOKEN: ${OUTLOOK_CALENDAR_TOKEN:-}
+      HOLIDAY_WEBHOOK_URL: ${HOLIDAY_WEBHOOK_URL:-}
+      HOLIDAY_WEBHOOK_SECRET: ${HOLIDAY_WEBHOOK_SECRET:-}
+      AZURE_DOCUMENT_CONTAINER_SAS: ${AZURE_DOCUMENT_CONTAINER_SAS:-}
+      SSO_ENABLED: ${SSO_ENABLED:-false}
+      SSO_SUBJECTS: ${SSO_SUBJECTS:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}
+      ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:-}
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      DIGILOCKER_ENABLED: ${DIGILOCKER_ENABLED:-false}
+      DIGILOCKER_CLIENT_ID: ${DIGILOCKER_CLIENT_ID:-}
+      DIGILOCKER_CLIENT_SECRET: ${DIGILOCKER_CLIENT_SECRET:-}
+      DOCUSIGN_ENABLED: ${DOCUSIGN_ENABLED:-false}
+      DOCUSIGN_ACCOUNT_ID: ${DOCUSIGN_ACCOUNT_ID:-}
+      DOCUSIGN_ORIGIN: ${DOCUSIGN_ORIGIN:-}
+      DOCUSIGN_TOKEN: ${DOCUSIGN_TOKEN:-}
+      MAIL_MODE: ${MAIL_MODE:-preview}
+      TRUST_PROXY_HOPS: "1"
+    volumes:
+      - private-files:/var/lib/vividnex
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5001/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    stop_grace_period: 30s
+  web:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:8080"
+volumes:
+  private-files:

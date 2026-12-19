@@ -1,0 +1,18 @@
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const { forecast, months } = require("../routes/trendsRoutes")
+test("predict only with contiguous unsuppressed complete months and backtest on past inputs", () => {
+  const periods = months("2026-01-01")
+  assert.equal(periods[0], "2025-01")
+  const rows = periods.map((group, i) => ({ group, records: i + 5 }))
+  assert.equal(forecast(rows, periods).mae, 2)
+  assert.equal(forecast(rows, periods).estimate, 15)
+  assert.deepEqual(forecast(rows.slice(1), periods), { valid: 11 })
+})
+test("department rates retain fractional points and reject gaps", () => {
+  const periods = months("2026-12-01")
+  const data = periods.map((group) => ({ group, records: 2.25 }))
+  assert.equal(forecast(data, periods, true).estimate, 2.25)
+  assert.equal(forecast(data, periods, true).worstError, 0)
+  assert.equal(forecast(data.slice(1), periods, true).estimate, undefined)
+})

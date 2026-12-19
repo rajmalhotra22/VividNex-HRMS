@@ -1,0 +1,6 @@
+{
+  "name": "vividnex-isolated-checks",
+  "private": true,
+  "scripts": {"test": "node isolated.js"},
+  "devDependencies": {"mongodb-memory-server-core": "12.0.0", "playwright": "1.66.0"}
+}

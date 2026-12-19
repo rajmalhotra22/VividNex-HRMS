@@ -1,0 +1,9 @@
+node_modules/
+.env
+uploads/
+private-learning/
+private-onboarding/
+.DS_Store
+private-offboarding/
+.env.*
+!.env.example

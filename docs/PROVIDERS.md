@@ -1,0 +1,42 @@
+# Server integration setup
+
+The training profile needs no provider account. Keep the defaults in [the example](../backend/.env.example) and never copy it over an existing environment. Configure only the selected service in the server secret manager. Restart the isolated service after changes. Production flags identify runtime configuration and do not prove a connection. Use an approved sandbox and fictitious accounts first. This project has not sent live emails, created external events, posted journals, initiated payments or verified any real provider.
+
+## Mail and notifications
+
+1. Use MAIL_MODE=preview for classroom sessions. Activation and recovery links are rendered in memory and discarded. Existing simulation preferences do not enable real alerts.
+2. Only after approval, use NODE_ENV=production, MAIL_MODE=smtp and an exact HTTPS CLIENT_URL. Set SMTP_HOST, SMTP_FROM, SMTP_USER, SMTP_PASSWORD and SMTP_PORT. Port 465 uses implicit TLS and 587 requires STARTTLS. Verify the sending domain with the mail provider and use a test mailbox.
+3. Activation and reset links go to the account matched by the unexpired token digest. Active employees separately enable Email inbox alerts in Notifications. Muted categories stay muted. SMTP failure does not undo an inbox insert. There is no retry spool or bounce processor. A new account link can be requested if delivery fails.
+4. Enable NOTIFICATIONS_ENABLED for scheduled scans. Preserve cookies and disable proxy buffering for /api/notifications/stream. Run a single worker unless routing or shared event delivery has been tested.
+
+## Identity
+
+Register a confidential web client in [Google Workspace](https://developers.google.com/identity/openid-connect/openid-connect) or a single [Microsoft Entra tenant](https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc). Use the same HTTPS origin for app and /api. Register the exact CLIENT_URL followed by /api/auth/sso/GOOGLE/callback or /api/auth/sso/ENTRA/callback. Exclude callback query strings, headers and cookies from logs at every proxy.
+
+Supply GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET or ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET and ENTRA_TENANT_ID (tenant UUID). SSO_SUBJECTS is a server-only JSON object. Its top-level keys are GOOGLE and/or ENTRA. Each contains a dictionary from the exact issuer-specific OIDC sub claim to the existing 24-character User MongoDB ID. Obtain both identifiers through authorized administration and independently confirm ownership. Never match on display names or email. Do not paste mappings in source or chat.
+
+Set SSO_ENABLED=true only in the approved production-mode sandbox. Start on the login page. The callback checks state, nonce, issuer and PKCE through [openid-client](https://github.com/panva/openid-client). Complete the local security challenge and any active second factor within five minutes. Renew expired passwords with local sign-in. No account creation or role mapping is performed. Test unmapped identities, mismatch, stale session and replay before rollout.
+
+## Holidays
+
+Set HOLIDAY_PUBLISH=true in the approved production-mode sandbox with one or more destinations. In Admin Settings open Install and integrations. Confirm a company holiday title, date and destination. Only upcoming company holidays are eligible. A provider acknowledgement records acceptance. Each destination and holiday pair is reserved once. Inspect pending or unconfirmed entries against provider records before reconciling. No automatic retransmission, recurring synchronization, changes or cancellation propagation exists.
+
+- For [Google Calendar](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert) set GOOGLE_CALENDAR_ID and GOOGLE_CALENDAR_TOKEN for a dedicated calendar with event creation permission.
+- For [Outlook](https://learn.microsoft.com/en-us/graph/api/user-post-events?view=graph-rest-1.0) set OUTLOOK_CALENDAR_ID and a delegated OUTLOOK_CALENDAR_TOKEN with Calendars.ReadWrite for the correct mailbox. Refresh both providers' short-lived tokens outside this application.
+- For an approved HTTPS receiver set HOLIDAY_WEBHOOK_URL and a unique HOLIDAY_WEBHOOK_SECRET of at least 32 random bytes. Verify X-VividNex-Signature as hex HMAC-SHA256 over X-VividNex-Timestamp in milliseconds, a literal dot and the exact request bytes. Compare in constant time, reject stale timestamps and deduplicate by event id. Only id, type, date and title are sent.
+
+## Documents
+
+- For a private [Azure Blob container](https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob), disable public access, restrict network access and provision a short-lived HTTPS container SAS with read, create, write and cleanup delete permissions. Set DOCUMENT_STORAGE_PROVIDER=azure and AZURE_DOCUMENT_CONTAINER_SAS to the private container URL including the SAS. Never expose that URL to Vite. New library keys start with azure-. Existing local versions and other modules use the private volume. Keep both volumes and credentials when rolling back. Test upload, preview, download and cleanup with disposable documents. Rehearse credential rotation and restore.
+- For [DocuSign envelope status](https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopes/get/) set DOCUSIGN_ENABLED=true, DOCUSIGN_ACCOUNT_ID, DOCUSIGN_ORIGIN to the assigned HTTPS API origin and DOCUSIGN_TOKEN to an authorized OAuth access token. Use the demo account first. Admin Settings accepts an existing envelope UUID and shows status only. Envelope creation, invitations and signature collection are out of scope for this adapter.
+- For [DigiLocker partner access](https://img1.digitallocker.gov.in/assets/img/Digital%20Locker%20Authorized%20Partner%20API%20Specification%20v1.10.pdf) obtain requester approval and verify current endpoints against the partner agreement before enabling. Register CLIENT_URL followed by /locker-return as the web callback and serve that route through SPA fallback. Set DIGILOCKER_ENABLED=true, DIGILOCKER_CLIENT_ID and DIGILOCKER_CLIENT_SECRET only after approval. Settings opens a user-initiated consent flow. A one-use state is bound to the signed-in user for five minutes. Only issued titles and issuers are displayed. The app does not store partner tokens, import files or verify identities. The published API contract was mocked. No provider sandbox was contacted.
+
+## Attendance and payroll
+
+Set ATTENDANCE_IMPORT=true for HR/Admin file review. Accept JSON arrays or unquoted UTF-8 CSV with exact header `employeeId,eventId,date,start,end,minutes`. Provide up to 100 pairs per file, at most 64,000 bytes in the UI. Use unique event IDs, YYYY-MM-DD dates, India local HH:mm times and integer break minutes. An earlier end means the next day. Do not upload biometrics. A different reviewer checks entries. Proprietary device polling requires a vendor specification.
+
+Payroll → statutory deduction review exports a JSON journal of approved or paid payroll, grouped by department. Each line contains a record count, account, debitPaise and creditPaise. Use INR minor units. Map gross compensation, salary payable, deduction clearing, expense clearing and reimbursement payable to approved ledger accounts. Reconcile by month and department, remove any prior import of the same snapshot in the target review workspace, and verify both sides balance. No bank details, individual salaries, payment instructions or vendor posting API are included.
+
+## AI
+
+Use AI_ENABLED=false for local structured answers and text parsing. A reviewed HTTPS OpenAI-compatible base URL ending at the API prefix goes in AI_BASE_URL. Set AI_PROVIDER=openai-compatible, AI_MODEL, AI_API_KEY and AI_ENABLED=true on the server only. The application appends /chat/completions. Test with a mock endpoint first. Assistant requests contain allowlisted topic words. The optional recruitment action sends only recognized job vocabulary after confirmation. No résumé text or policy document is sent. An exact on-document alias is still only a suggestion. A human must review before saving.

@@ -1,0 +1,11 @@
+.env
+.env.*
+.git
+node_modules
+dist
+private-*
+uploads
+*.log
+*.pem
+*.key
+.DS_Store

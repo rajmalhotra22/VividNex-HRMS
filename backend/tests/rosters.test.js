@@ -1,0 +1,11 @@
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const { interval } = require("../models/Roster")
+test("overnight India shifts reserve the next morning and allow adjacent intervals", () => {
+  const shift = (date, start, end) => interval(date, { start, end, breakMinutes: 10 })
+  const a = shift("2026-12-31", "22:00", "06:00")
+  assert.equal(a.ends.toISOString(), "2027-01-01T00:30:00.000Z")
+  assert.equal(a.slots.length, 480)
+  assert.ok(a.slots.includes(shift("2027-01-01", "05:00", "08:00").slots[0]))
+  assert.ok(!a.slots.includes(shift("2027-01-01", "06:00", "08:00").slots[0]))
+})

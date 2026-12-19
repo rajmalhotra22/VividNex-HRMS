@@ -1,0 +1,16 @@
+import {watchInstall} from "./services/install"
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.jsx'
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  watchInstall()
+  navigator.serviceWorker.register("/sw.js").catch(() => console.warn("Offline page unavailable"))
+}

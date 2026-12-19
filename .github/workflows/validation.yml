@@ -1,0 +1,29 @@
+name: HRMS validation
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix backend
+      - run: npm ci --prefix frontend
+      - run: npm ci --prefix qa
+      - run: node qa/config.js
+      - run: node qa/checkDocs.js
+      - run: node qa/static.js
+      - run: npm --prefix backend test
+      - run: npm --prefix frontend run lint
+      - run: npm --prefix frontend run build
+        env:
+          VITE_API_URL: /api
+      - run: qa/node_modules/.bin/playwright install --with-deps chromium
+      - run: node qa/isolated.js
+        env:
+          QA_VOLUME: "1"
+          QA_DIST: frontend/dist
