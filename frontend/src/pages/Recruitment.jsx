@@ -1067,3 +1067,4 @@ function Recruitment({ user, darkMode, setActiveMenu }) {
 }
 
 export default Recruitment
+ 
