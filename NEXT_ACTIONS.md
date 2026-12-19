@@ -4,7 +4,12 @@
 
 ## Resume here
 
-Follow [the deployment report](FINAL_DEPLOYMENT_REPORT.md) for the 19 December handoff. The published static site needs SPA fallback routing. Configure durable private storage, Atlas networking, the exact frontend origin and the API prefix before accepting uploads or relying on sessions. Verify third-party cookie restrictions or use a same-site setup. Live provider checks, production database access, credential changes, publishing and purchasing require separate authorization.
+The [college demo](https://vividnex-hrms-frontend.onrender.com) is live. See the [deployment report](FINAL_DEPLOYMENT_REPORT.md) for the verified release, Admin login, SPA rewrite, Atlas transactions, GridFS restart test and limitations. Use the existing demo Admin. Keep the synthetic employee pending and external mail disabled.
+
+1. Revoke the exposed Brevo key and Gmail app password at the providers. Use a new Brevo key only after approval. Preserve the single-mailbox restriction. No Gmail replacement is needed.
+2. When delivery is authorized, test the verified sender, actual receipt, activation regeneration, OTP handling, Employee login and recovery. Use a distinct authorized synthetic address for a separate hiring conversion. Keep all real employee addresses excluded.
+3. Watch Atlas storage usage and preserve the encryption and activity keys. Rehearse backup and restore on an isolated database before relying on data recovery. Validate third-party cookie behavior on the target devices.
+4. Continue module work below on synthetic data. Historical deployment holds below applied to earlier sessions. The current evidence and remaining provider limits are recorded above.
 
 The interrupted document checks below are complete. The latest isolated account suite intercepts provider requests in memory, forces a MongoDB retry and uses separate synthetic client IPs for API and browser rate limits. Keep the QA run isolated. The [test report](TEST_REPORT.md) has the full command.
 

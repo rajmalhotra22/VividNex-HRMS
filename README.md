@@ -2,7 +2,9 @@
 
 A JavaScript training project for managing employee workflows. The existing React and Tailwind application communicates with an Express API using a session-bound JWT cookie. Mongoose stores records in MongoDB. Private files live outside the frontend.
 
-**Start with the [Render readiness report](FINAL_DEPLOYMENT_REPORT.md), [test report](TEST_REPORT.md) and [feature checklist](docs/FEATURES.md).** The project has a working local baseline and open roadmap items. Brevo HTTPS, SMTP, identity and document partners and calendar publication are opt-in. No payment execution is implemented. See [release status](FINAL_PROJECT_STATUS.md), [provider setup](docs/PROVIDERS.md) and the [container checklist](docs/DOCKER.md). No real employee records are needed for validation.
+[Open the hosted college demo](https://vividnex-hrms-frontend.onrender.com) · [API readiness](https://vividnex-hrms-backend.onrender.com/ready). Use only training accounts. Hosted email is disabled, so invitations and password recovery cannot deliver codes or links.
+
+**Start with the [Render deployment report](FINAL_DEPLOYMENT_REPORT.md), [test report](TEST_REPORT.md) and [feature checklist](docs/FEATURES.md).** The project has a working local baseline and open roadmap items. Brevo HTTPS, SMTP, identity and document partners and calendar publication are opt-in. No payment execution is implemented. See [release status](FINAL_PROJECT_STATUS.md), [provider setup](docs/PROVIDERS.md) and the [container checklist](docs/DOCKER.md). No real employee records are needed for validation.
 
 ## Safe first run
 

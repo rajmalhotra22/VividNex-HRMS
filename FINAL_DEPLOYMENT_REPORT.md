@@ -1,27 +1,57 @@
 # VividNex HRMS deployment report
 
-**19 December 2026 · Deployment in progress. Hold real employee use.**
+**19 December 2026 · Live college demonstration. External email is disabled.**
 
-Render confirmed the existing static site uses main, frontend, npm ci && npm run build, dist and the intended API prefix. Installed the catch-all rewrite. Direct HTTPS checks returned 200 for dashboard, activation, password recovery, locker return and a synthetic certificate path. The dedicated HRMS Atlas project differs from local development. Use GridFS for new private uploads. Exposed mail and signing secrets must be replaced before use.
+Open the [frontend](https://vividnex-hrms-frontend.onrender.com) and use the demo Admin account. The Admin was created once through the existing bootstrap script. Its password was entered locally and is absent from the repository and service settings. The test session was signed out.
 
-## Previous local review and original blockers
-
-The following evidence predates this rollout.
-
-The public frontend needs a history fallback. The backend, database access, mail sender and durable file storage still need hosting configuration and acceptance checks. No deployment, push, purchase, credential rotation, real email or production database operation was performed. Tests used generated accounts, temporary files, a disposable MongoDB replica set and a mocked Brevo HTTPS endpoint. The existing local environment file was preserved.
-
-## Public frontend and launch blockers
-
-Read-only requests to [the published site](https://vividnex-hrms-frontend.onrender.com) returned HTTP 200 at `/` and for the referenced JavaScript bundle. **`/activate`, `/forgot-password` and `/dashboard` all returned HTTP 404.** A link fragment never reaches the hosting server, so the missing route prevents the form from opening even with a valid token. The published bundle selected `https://vividnex-hrms-backend.onrender.com/api` and enabled credentials. This identifies the intended API prefix only. The pending backend hostname and live API have not been verified.
-
-| Blocker | What clears it |
+| Resource | Verified deployment |
 |---|---|
-| Static site refresh and emailed links | In the Render static site's **Redirects/Rewrites** settings, add source `/*`, destination `/index.html`, action **Rewrite**. Keep any API handling ahead of the SPA rule. Recheck response status, page content and direct navigation. See [Render routing](https://render.com/docs/redirects-rewrites). |
-| Authentication across two Render hosts | Confirm the actual API hostname and build prefix. Separate onrender.com subdomains are different sites under the [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat). Use the cookie configuration below and test the target browsers. |
-| Database access | Provision an authorized, transaction-capable Atlas database with TLS, application database user and restricted egress allowlist. No Atlas connection was made. |
-| Private files | Provide durable, backed-up storage for all three local roots. Test persistence across restarts and redeploys before accepting uploads. |
-| Account delivery | Verify the Brevo sender, configure server-only credentials and obtain approval for a synthetic mailbox test. Confirm both HTML and plain-text links retain their fragments. |
-| Release artifact | The workspace contains uncommitted work. Include the new server configuration and both mail modules. A deployment sourced from the current commit alone would omit these changes. |
+| GitHub | `7fb758b` on main. Subsequent handoff edits are documentation only. |
+| Render static site | Reused the existing service. Root `frontend`, build `npm ci && npm run build`, publish `dist`. The production bundle uses [the hosted API prefix](https://vividnex-hrms-backend.onrender.com/api) with credentials. API operations live below that prefix. |
+| [Render web service](https://vividnex-hrms-backend.onrender.com) | Created one free Singapore service after confirming none existed. Root `backend`, Node 22.24.0, `npm ci`, `npm start`, platform port, readiness path `/ready`. Frontend auto-deploy is enabled. API deploys are triggered explicitly for verified revisions. |
+| API probes | [Liveness](https://vividnex-hrms-backend.onrender.com/health) and [database readiness](https://vividnex-hrms-backend.onrender.com/ready) returned HTTPS 200 after deployment and again after removal of temporary database access. |
+| Database | Atlas M0 replica set in the dedicated VividNex HRMS project, database `vividnex_hrms`. TLS, driver ping, read-only snapshot transactions and the hosted database connection passed. Development points to a different Atlas project. |
+| Storage | `DOCUMENT_STORAGE_PROVIDER=gridfs`. One private synthetic PDF was downloaded, the service restarted and redeployed, and the downloaded bytes still matched. |
+| Mail | `MAIL_MODE=preview` by request. No production Brevo API key or SMTP password was installed. No live email was sent. Keep this mode until exposed credentials have been replaced and delivery is authorized. |
+
+## Hosted acceptance checks
+
+- **Routing.** Installed and read back the [Render rewrite](https://render.com/docs/redirects-rewrites) from `/*` to `/index.html`. Chrome direct navigation and refresh returned HTML with HTTP 200 for `/`, `/dashboard`, `/activate`, `/forgot-password`, `/locker-return` and a synthetic certificate path. Synthetic fragments displayed the OTP and new-password forms. An unauthenticated dashboard visit returned to login.
+- **Authentication.** Server CAPTCHA loaded as a non-cacheable PNG and the interactive Admin login succeeded. The browser received a Secure, HttpOnly, SameSite=None session cookie. Profile and dashboard requests succeeded before and after refresh. Logout returned 200 and cleared the cookie and server session. Credentialed preflight returned 204 with the exact frontend origin. Empty login requests with missing or foreign origins returned 403.
+- **Permissions.** Anonymous profile, employee, Admin user and document requests returned 401. Authenticated Admin actions succeeded. HR, Manager and activated Employee role comparisons remain covered by isolated tests only.
+- **Employee creation.** One synthetic employee was created through the hosted API. Dashboard totals reflected the new pending account. The hosted invitation contained the correct frontend origin. Regeneration replaced the link, reset its 24-hour lifetime and accurately reported no delivery. There is no live OTP. Keep the employee pending and regenerate after enabling delivery. Do not create a duplicate.
+- **Files.** The hosted API returned 201 for a private upload, withheld the storage key and served the same file across a restart and fresh deployment. The demo employee and synthetic file were retained. No existing records were deleted or migrated.
+- **Runtime.** The first API build succeeded and startup validation correctly stopped on missing database and mail settings. After setup, Render reported the release live. The in-app notification worker updated its database checkpoint. Filtered logs showed a database connection and listener startup without critical errors in the configured deployments. Authenticated Chrome recorded zero page, console or server errors. Anonymous checks produced an expected 401 on the protected profile and 404 for an invalid certificate.
+- **Untested live.** Brevo acceptance and mailbox receipt, hiring conversion mail, OTP issuance, resend, lockout, expiry, activation, Employee login, reset mail and password redemption await authorized delivery. The earlier simulated tests below describe their local coverage. AI, SSO, DigiLocker, DocuSign, external calendar publishing and attendance import are off. No payment or paid service was initiated.
+
+## Credentials and network
+
+The target had zero collections before startup. There was no Admin, reserved bootstrap ID or encrypted data. Verified the dedicated account had only readWrite on the target database, rotated its password and saved the encoded TLS URI to the backend. Preserved the unrelated local configuration. Added only the two shared Singapore /24 ranges supplied by [Render](https://render.com/docs/outbound-ip-addresses) to the [Atlas project access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/). Removed the temporary single workstation address after setup. All earlier entries remain and no global IPv4 rule was added.
+
+Generated independent production JWT, activity signing, MFA, bank encryption and survey keys. Keep these stable and back them up securely before storing important data. Bootstrap values were passed only to the one-time script. `JWT_EXPIRES_IN` is unused. The application uses one-day or seven-day sessions. The API trusts one proxy hop, enforces the exact client origin for writes and enables server CAPTCHA. Test client IP attribution before changing proxies. Chrome was verified. Other browsers may restrict [cross-site cookies](https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Third-party_cookies).
+
+A bounded review of the available Git history, working files and built JavaScript found no confirmed secret matches. The reported exposures came from outside that evidence. The old JWT is excluded from Render. Revocation of the exposed [Brevo key](https://help.brevo.com/hc/en-us/articles/209467485-Create-and-manage-your-API-keys) and [Gmail app password](https://support.google.com/accounts/answer/185833) is unconfirmed. Retire both at the providers. Gmail needs no replacement for this deployment. Never publish secret values or invitation fragments.
+
+## Persistence and operating limits
+
+| Workflow | Storage |
+|---|---|
+| Employee profile photos, candidate photos and résumés | MongoDB records, unchanged |
+| Managed documents, onboarding files, policies, ticket attachments, expense receipts and asset evidence | Shared private storage with GridFS for new files |
+| Learning resources, thumbnails, assignments and exit evidence | Private GridFS files in distinct namespaces |
+| Certificates and payslips | Generated PDF downloads from stored data |
+
+The Azure Blob adapter covers new managed library versions only. GridFS covers all three former local roots without a paid disk. Old local files still require their original paths and old Azure keys require container access. No old files were moved. Include both `hrmsPrivate.files` and `hrmsPrivate.chunks` in any database backup. Persistence across a restart is separate from disaster recovery. Backup and restore have not been rehearsed.
+
+[Render Free](https://render.com/docs/free) sleeps after 15 idle minutes, so the first request can be slow and scheduled scans pause. The workspace shares 750 free instance hours per month. The filesystem is ephemeral. [Atlas Free](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/) limits total storage to 0.5 GB, shared by files, data and indexes. Keep uploads small and monitor usage. This deployment is for synthetic classroom data.
+
+## Reopening mail testing
+
+Keep preview until a fresh Brevo key and verified sender are available. The backend has a production recipient restriction matching the approved test mailbox. Preserve that restriction for any live test. After approval, supply only the new backend key, select Brevo, redeploy and verify acceptance and actual receipt. Regenerate the pending invitation and test activation and recovery before relying on those workflows. See [provider setup](docs/PROVIDERS.md) and [the next actions](NEXT_ACTIONS.md).
+
+## Earlier local validation
+
+The following evidence predates hosting. The deployment and live findings above supersede the earlier release decision.
 
 ## Verification evidence
 
@@ -46,7 +76,7 @@ See [test commands and historical evidence](TEST_REPORT.md). The combined run us
 - **Recruitment.** Accepted internship offers used the job value `Internship` where employee validation expects `Intern`. Conversion now maps the value, checks references and uses the committed transaction result for a single post-commit send. Missing confirmation or a malformed ID fails validation. The original in-progress post-commit delivery work was retained.
 - **Employee UI.** The hard-coded department list omitted newly created departments. The filter and employee form now include the authorized department response, retaining the existing choices and current employee value. The resend UI requires explicit confirmation. Existing branding, layouts and theme controls remain in place.
 - **Authentication and hosting.** Strict-only cookies prevented cross-site sessions. A production-only opt-in now controls creation and clearing consistently, with origin checks on unsafe methods. Missing login payloads receive validation errors. The production build defaults to `/api` when no URL is supplied. The server uses the injected port and defaults to all IPv4 interfaces. Bootstrap waits for unique indexes and supports an explicit admin name.
-- **Reference drift.** The old catalogue omitted resend and the activation OTP field. The revised API and database references include them. The public hosting 404s remain unresolved until the Render dashboard change is authorized.
+- **Reference drift.** The old catalogue omitted resend and the activation OTP field. The revised API and database references include them. The hosting rewrite was subsequently applied and verified.
 
 ## Mail, activation and recovery
 
@@ -74,55 +104,9 @@ All visible sidebar entries were included for each tested role. The table distin
 | Documents, Helpdesk, Assets, Engagement | Uploads, versions, download permissions, history, holds, verification and archive, private ticket notes, invoices, assignment conflicts and survey privacy |
 | Reports, Trends, AI Assistant | Scoped reports and actual XLSX download, aggregation thresholds, skill benchmarks, local scoped answers. External AI was disabled. |
 
-## Security and credential handling
+## Earlier workspace file inventory
 
-- The root, backend and frontend ignore rules exclude local environment files. Private learning, onboarding and exit roots were checked with `git check-ignore`. No tracked private uploads or credential files were found. The local scan covered the one commit available in this repository. The example files contain no configured secrets.
-- A local comparison of sensitive environment values and common credential patterns against the working files, local Git history and built assets produced no match. The published entry bundle had no match for checked local values. Values were not printed. This is a bounded scan of available files and history. It cannot establish what may have appeared in other repositories, pasted material, provider logs or dashboards.
-- **Local delivery risk addressed.** The existing development settings enabled a wide SMTP recipient override, which Brevo previously inherited. The Brevo adapter now accepts only `BREVO_TEST_RECIPIENT` in development, falling back to the single legacy `SMTP_TEST_RECIPIENT`. Production addressing is unchanged. The original SMTP transport still honors its explicit development flags. For ordinary local work use preview mode. A designated mailbox can still receive real mail. No local environment values were changed.
-- **No specific leaked credential was confirmed by these checks.** Use separate production secrets. The ignored configuration includes legacy SMTP credentials. Retire the old Gmail app password once the migration is accepted and revocation is authorized. If previously exposed, rotate `BREVO_API_KEY`, the Atlas user password in `MONGO_URI`, `JWT_SECRET` and any exposed SMTP or bootstrap credentials. Plan data migration before replacing encryption keys. No credential was changed.
-- JWT verification requires HS256, the active database session and an enabled, activated, nondeleted user. The server uses HttpOnly cookies with Secure in production. The activity log stores route templates. Keep request bodies, fragments, authorization headers, cookies and OAuth query strings out of proxy and application logs. Only authorized creation and regeneration views should display invitation links.
-- Review access, recovery, payroll policy, backups and monitoring before introducing real data. npm audit and the regression suite do not establish a full security or compliance assessment.
-
-## Render configuration
-
-### Mandatory for this rollout
-
-| Scope | Names and settings |
-|---|---|
-| Backend web service | Root `backend`, Node runtime, build `npm ci`, start `npm start` which runs `node server.js`. Use a supported runtime consistent with CI, such as Node 22. Set `NODE_ENV=production`. Let Render supply `PORT`. Leave `BIND_HOST` unset for `0.0.0.0`. Use `/ready` for the [health check](https://render.com/docs/health-checks) and `/health` for liveness. See [Render web services](https://render.com/docs/web-services). |
-| API startup | `MONGO_URI` with the intended database name, a unique high-entropy `JWT_SECRET` of at least 32 bytes, and `CLIENT_URL=https://vividnex-hrms-frontend.onrender.com` without a trailing slash. Change the origin if using a custom frontend domain. The code uses one-day JWTs or seven days for remembered logins. `JWT_EXPIRES_IN` is unused. |
-| Frontend static site | Root `frontend`, build `npm ci && npm run build`, publish `dist`. Set public `VITE_API_URL` to the confirmed HTTPS backend prefix ending in `/api`, without a trailing slash. Rebuild after any change. Use `/api` only with a working same-origin proxy. Never put secrets in Vite variables. |
-| Cross-site hosts | For the separate Render hostnames, use `COOKIE_SAME_SITE=none` in production. Allow credentialed requests from the exact client origin. Axios and EventSource already include credentials. Writes require that Origin. Validate `TRUST_PROXY_HOPS` against the actual trusted chain for rate limiting. Use 1 only after confirming a single trusted hop. |
-| Email-dependent workflows | `MAIL_MODE=brevo`, `BREVO_API_KEY`, `BREVO_FROM`. Register the sender and authenticate the domain. Verify transactional permissions and quota. The adapter posts over HTTPS to the [Brevo transactional API](https://developers.brevo.com/reference/send-transac-email). See [sender setup](https://developers.brevo.com/docs/send-a-transactional-email). Preview is suitable for isolated checks only. |
-| Durable uploads | For example, mount a private disk at `/var/data`, then set `ONBOARDING_STORAGE_DIR=/var/data/onboarding`, `LEARNING_STORAGE_DIR=/var/data/learning` and `OFFBOARDING_STORAGE_DIR=/var/data/exits`. Set `DOCUMENT_STORAGE_PROVIDER=local` for the local library. Confirm read/write permissions and coordinated backup and restore. |
-
-For broader browser compatibility, prefer HTTPS frontend and API hosts under the same registrable domain or a verified same-origin reverse proxy. Keep `COOKIE_SAME_SITE=strict` there. Preserve Origin and cookies, multipart limits and unbuffered notification streams. Some browsers restrict [third-party cookies](https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Third-party_cookies) even with [SameSite=None and Secure](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie). Check login, refresh, logout and SSE on actual target devices.
-
-**Free tier limitation.** [Render free web services](https://render.com/docs/free) spin down after 15 idle minutes, share a 750-hour monthly workspace allowance, lose local files on restarts or spin-down and block outbound SMTP ports 25, 465 and 587. Scheduled scans pause while asleep. HTTPS Brevo avoids these SMTP ports. [Persistent disks](https://render.com/docs/disks) require a paid service. Azure storage covers new managed library versions only. Learning, exits, onboarding, receipts, ticket attachments and other local files still need durable paths. A free service with temporary storage is unsuitable for real uploads. No service was purchased.
-
-### Conditional requirements and optional integrations
-
-| When used | Configuration |
-|---|---|
-| Initial administrator | One-time `ADMIN_EMAIL`, `ADMIN_PASSWORD`, recommended `ADMIN_NAME`. Remove after provisioning. |
-| Onboarding bank details | `ONBOARDING_BANK_ENCRYPTION_KEY` must be 32 independent random bytes encoded as 64 hex characters or canonical base64. Back it up securely before collecting data. |
-| Authenticator and security options | `MFA_ENCRYPTION_KEY` requires 64 hex characters representing a distinct 32-byte key. Preserve it for enrolled users. `ACTIVITY_SIGNING_KEY` needs at least 32 independent bytes for signed activity. `PASSWORD_MAX_AGE_DAYS` controls renewal. Set `LOGIN_CAPTCHA=true` for the three-minute server challenge and verify fonts and Sharp. With the flag off the visual check is client-side only. |
-| Operational settings | `NOTIFICATIONS_ENABLED` controls background scans. Start with one API process. `FINANCE_REVIEWERS` lists approved HR or Admin employee IDs. `SURVEY_SECRET` should be stable. `ATTENDANCE_IMPORT` enables the review queue. |
-| Optional external services | Keep `AI_ENABLED`, `SSO_ENABLED`, `HOLIDAY_PUBLISH`, `DIGILOCKER_ENABLED` and `DOCUSIGN_ENABLED` off until configured and approved. SSO requires a same-origin proxy. `AZURE_DOCUMENT_CONTAINER_SAS` is needed only with the Azure library provider. SMTP settings and local test overrides are unnecessary for Brevo. See [all variable names](backend/.env.example) and [provider instructions](docs/PROVIDERS.md). |
-
-## Remaining deployment steps
-
-1. Obtain authorization to publish the reviewed workspace and change hosting. Include the new files below, preserve unrelated edits and exclude local secrets, test output and private data. Confirm the approved runtime, hosting region and storage plan.
-2. Add the SPA rewrite on the existing static site. Verify direct loads and refreshes of `/dashboard`, `/activate`, `/forgot-password`, `/locker-return` and certificate paths return the SPA. Test token-bearing links only through authorized synthetic accounts.
-3. Prepare a separate staging database. Use a [transaction-capable MongoDB deployment](https://www.mongodb.com/docs/manual/core/transactions-production-consideration/) with a least-privilege database user and TLS. Obtain the backend service's regional ranges from **Connect → Outbound** and add those ranges to the [Atlas IP access list](https://www.mongodb.com/docs/atlas/connect-to-cluster/). [Render egress ranges](https://render.com/docs/outbound-ip-addresses) can be shared. Verify DNS, connectivity, indexes and transaction behavior. Avoid a global allowlist.
-4. Configure the web service, storage mounts, keys, origin, cookies and Brevo as above. Confirm the backend hostname, build the frontend against the resulting API prefix and deploy only within the approved scope. Confirm `/health` and `/ready` return 200. Readiness checks the database connection, so test email and storage separately.
-5. On an authorized **empty** target only, confirm no existing Admin or VN001. Supply the bootstrap variables through a secret manager and run `node scripts/createAdmin.js` once from `backend` with the target `MONGO_URI`. Use a unique password of at least 12 characters and at most 72 UTF-8 bytes. The script uses VN001 and a predefined name unless ADMIN_NAME is set. If an Admin exists it exits without resetting that account. Remove bootstrap variables and verify login. Never run this as the service start command.
-6. With explicit permission, use a controlled synthetic mailbox for sender acceptance, receipt, fragment preservation, spam placement, expiry, resend, failed delivery and recovery. Exercise the real proxy and privacy settings across supported browsers. Check each role, private file access, durable storage after a restart, SSE, backup restoration and transaction rollback.
-7. Review the evidence before any production cutover. If readiness, authentication, storage or delivery fails, stop the rollout and return to the last compatible build and configuration. Keep database, file and encryption key versions coordinated. Never restore a test backup over live data.
-
-## Workspace file inventory
-
-The list covers this review and the pre-existing in-progress edits retained in the same working tree. Generated builds and temporary test data are excluded.
+The list covers the original local review and the pre-existing in-progress edits retained in the same working tree. Generated builds and temporary test data are excluded.
 
 - **Project root** — `DEVELOPMENT_ROADMAP.md`, `FINAL_DEPLOYMENT_REPORT.md`, `FINAL_PROJECT_STATUS.md`, `NEXT_ACTIONS.md`, `PROJECT_PROGRESS.md`, `README.md`, `TEST_REPORT.md`, `compose.yaml`
 - **backend** — `.env.example`, `server.js`

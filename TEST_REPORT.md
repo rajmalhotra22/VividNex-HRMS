@@ -2,7 +2,11 @@
 
 Checks on 17 December 2026 used Node 20.20.2, synthetic inputs and temporary storage. The production application server was never started against a configured database. No production email, payment or deployment was attempted.
 
-## 19 December 2026 verification
+## Hosted verification on 19 December 2026
+
+The [deployment report](FINAL_DEPLOYMENT_REPORT.md) records live Chrome route and login checks, HTTPS health and readiness, API origin and access tests, the dedicated Atlas snapshot transaction, preview-only employee invitations and the private document download across restart and redeploy. Delivery and OTP-dependent journeys remain unverified on Render.
+
+## 19 December 2026 local verification
 
 The [deployment report](FINAL_DEPLOYMENT_REPORT.md) supersedes earlier release notes. Node 20.20.2 passed 107 backend tests, syntax checks across 215 backend JS files, 173 application imports and static analysis. Frontend lint and build passed. The full local command is below. Run it from the workspace root with installed dependencies, a compatible cached MongoDB binary and Chrome. Remove QA_CHROME for installed Playwright Chromium.
 

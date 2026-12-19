@@ -1,6 +1,6 @@
 # Deployment preparation
 
-See the [Render handoff](../FINAL_DEPLOYMENT_REPORT.md) for the current public frontend checks, blockers, environment names and rollout sequence. The root repository contains backend, frontend and qa. No push or deployment was performed during validation. Docker and hosted CI remain untested.
+See the [Render handoff](../FINAL_DEPLOYMENT_REPORT.md) for the current public frontend checks, blockers, environment names and rollout sequence. The root repository contains backend, frontend and qa. The hosted college demo uses main with mail preview and GridFS. Docker and hosted CI remain untested.
 
 ## Runtime
 
@@ -30,7 +30,7 @@ Record a common recovery timestamp for encrypted database snapshots and private 
 
 ## Optional switches
 
-Keep LOGIN_CAPTCHA and ATTENDANCE_IMPORT false until reviewed. The server challenge uses Sharp, an installed font and a MongoDB TTL collection. Check local fonts and accessibility before enabling it. Time imports accept normalized paired times for independent review. Never connect a source containing raw biometrics. The optional ACTIVITY_SIGNING_KEY must be independent from the JWT secret. Review [audit limitations](PRIVACY.md) first. Set NOTIFICATIONS_ENABLED to false to disable periodic scans. Supply values outside source control. No live credentials are included.
+The hosted demo enables LOGIN_CAPTCHA and leaves ATTENDANCE_IMPORT off. The server challenge uses Sharp, an installed font and a MongoDB TTL collection. Check local fonts and accessibility before enabling it. Time imports accept normalized paired times for independent review. Never connect a source containing raw biometrics. The optional ACTIVITY_SIGNING_KEY must be independent from the JWT secret. Review [audit limitations](PRIVACY.md) first. Set NOTIFICATIONS_ENABLED to false to disable periodic scans. Supply values outside source control. No live credentials are included.
 
 Run `node qa/config.js` from the root after installing frontend dependencies to validate the YAML and example configuration. It does not start containers or connect to any service.
 
