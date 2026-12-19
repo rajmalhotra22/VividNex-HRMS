@@ -2,20 +2,15 @@ const User = require("../models/User")
 const jwt = require("jsonwebtoken")
 const crypto = require("crypto")
 
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "strict",
-  path: "/"
-}
+const sessionCookie = require("../config/sessionCookie")
 
 const login = async (req, res) => {
   try {
-    const { employeeId, password, remember } = req.body
+    const { employeeId, password, remember, federated } = req.body || {}
 
     const sso = require("../services/sso")
-    const grant = req.body.federated === true ? await sso.pending(req) : null
-    if (req.body.federated === true && !grant) return res.status(401).json({message:"Restart single sign-on."})
+    const grant = federated === true ? await sso.pending(req) : null
+    if (federated === true && !grant) return res.status(401).json({message:"Restart single sign-on."})
     if (!grant && (
       typeof employeeId !== "string" ||
       typeof password !== "string" ||
@@ -91,7 +86,7 @@ const login = async (req, res) => {
     if (!loginUpdate.matchedCount) return res.status(401).json({message:"Sign in again"})
     res.locals.actor = user._id
     res.cookie("token", token, {
-      ...cookieOptions,
+      ...sessionCookie(),
       ...(remember === true
         ? { maxAge: 7 * 24 * 60 * 60 * 1000 }
         : {})
@@ -135,7 +130,7 @@ const logout = async (req, res) => {
       }
     )
 
-    res.clearCookie("token", cookieOptions)
+    res.clearCookie("token", sessionCookie())
 
     res.status(200).json({
       success: true,

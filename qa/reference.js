@@ -34,7 +34,9 @@ const fields = {
   "POST /auth/factor": "action password code?",
   "POST /auth/forgot": "email",
   "POST /auth/reset": "token password confirmation",
-  "POST /account/activate": "token password confirmPassword",
+  "POST /account/activate": "token otp password confirmPassword",
+  "POST /account/resend-otp": "token",
+  "POST /recruitment/offers/{id}/convert": "confirm",
   "PUT /profile/change-password": "currentPassword newPassword confirmPassword",
   "POST /attendance/check-in": "workMode?",
   "POST /leaves/apply": "leaveType startDate endDate reason portion?",
@@ -111,6 +113,7 @@ function requestFields(list, url) {
       prop = { type: "string", format: "binary" }
       if (key === "files") prop = { type: "array", items: prop, maxItems: 10 }
     }
+    if (key === "otp") prop.pattern = "^[0-9]{6}$"
     if (key === "portion") prop.enum = ["Full", "Morning", "Afternoon"]
     if (key === "date" || key === "startDate" || key === "endDate") prop.format = "date"
     if (key === "paise" || key === "weeks" || key === "minutes")

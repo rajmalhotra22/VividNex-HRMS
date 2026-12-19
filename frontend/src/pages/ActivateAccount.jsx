@@ -92,6 +92,10 @@ function ActivateAccount() {
         { token }
       )
 
+      if (response.data.emailSent !== true) {
+        toast.error("OTP delivery was not confirmed. Please try again later.")
+        return
+      }
       setOtp("")
       setCooldown(response.data.resendAfter || 60)
 

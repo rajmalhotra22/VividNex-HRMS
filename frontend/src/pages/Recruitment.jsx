@@ -1,6 +1,7 @@
 import { createElement, lazy, Suspense, useCallback, useEffect, useState } from "react"
 import {
   Archive,
+  Copy,
   ArrowDownWideNarrow,
   ArrowUpWideNarrow,
   BriefcaseBusiness,
@@ -537,6 +538,7 @@ function Recruitment({ user, darkMode, setActiveMenu }) {
   }
 
   async function performOfferAction(offer, action) {
+    if (busy) return
     try {
       setBusy(true)
       if (action === "Manager approve" || action === "Manager reject") {
@@ -554,11 +556,19 @@ function Recruitment({ user, darkMode, setActiveMenu }) {
           response: action,
           confirm: true
         })
-      } else {
+      } else if (action === "Convert") {
         const response = await api.post(`/recruitment/offers/${offer._id}/convert`, { confirm: true })
         setActivationResult(response.data)
+        if (response.data.emailSent === true) {
+          toast.success("Employee created and activation email sent")
+        } else {
+          toast("Employee created, but email delivery was not confirmed", { icon: "⚠️" })
+        }
+      } else {
+        toast.error("Invalid offer action")
+        return
       }
-      toast.success(action === "Convert" ? "Employee account created" : `Offer ${action.toLowerCase()}`)
+      if (action !== "Convert") toast.success(`Offer ${action.toLowerCase()}`)
       setConfirmation(null)
       refreshData()
     } catch (requestError) {
@@ -844,7 +854,7 @@ function Recruitment({ user, darkMode, setActiveMenu }) {
                             <button onClick={() => showConfirmation({ title: "Record offer acceptance?", message: "Confirm that the candidate accepted this offer. This records the candidate's response in HRMS and does not send an email.", action: () => performOfferAction(offer, "Accepted") })} className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700">Accepted</button>
                             <button onClick={() => showConfirmation({ title: "Record offer decline?", message: "Confirm that the candidate declined this offer.", action: () => performOfferAction(offer, "Declined") })} className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700">Declined</button>
                           </>}
-                          {isAdminHr && offer.status === "Accepted" && <button onClick={() => showConfirmation({ title: "Convert candidate to employee?", message: "This creates an inactive employee account with a one-time private activation link. No email is sent. Confirm that you are authorized to proceed.", action: () => performOfferAction(offer, "Convert") })} className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-semibold text-white">Convert to employee</button>}
+                          {isAdminHr && offer.status === "Accepted" && <button onClick={() => showConfirmation({ title: "Convert candidate to employee?", message: "This creates an inactive employee account and attempts to email a private activation link and OTP to the candidate. Confirm that you are authorized to proceed.", action: () => performOfferAction(offer, "Convert") })} className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-semibold text-white">Convert to employee</button>}
                         </div>
                       </td>
                     </tr>
@@ -1032,10 +1042,23 @@ function Recruitment({ user, darkMode, setActiveMenu }) {
               <p className="text-xs font-bold text-amber-900">Private activation link · valid for 24 hours</p>
               <p className="mt-2 break-all text-xs text-amber-800">{activationResult.activationLink}</p>
             </div>
-            <p className="text-xs text-slate-500">The link is shown only in this response. Share it through your approved secure channel. No shared password or email was created or sent.</p>
-            <button onClick={copyActivationLink} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white"><span className="inline-flex items-center gap-2"><Download size={15} /> Copy activation link</span></button>
+            {activationResult.emailSent === true ? (
+              <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
+                <p className="text-sm font-bold">Activation Email Sent</p>
+                <p className="mt-2 text-xs">The activation link and OTP were accepted by the email service. Check the inbox or spam folder.</p>
+              </div>
+            ) : (
+              <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800">
+                <p className="text-sm font-bold">Email Delivery Not Confirmed</p>
+                <p className="mt-2 text-xs">The employee account was created. Check email configuration and regenerate the activation link from Employee Management. Do not convert the candidate again.</p>
+              </div>
+            )}
+            <p className="break-all text-sm text-slate-500">Email: {activationResult.employee.email}</p>
+            <p className="text-xs text-slate-500">The OTP is valid for 5 minutes after generation. Share the private link only with the intended employee through an approved secure channel. OTP verification is required.</p>
+            <button onClick={copyActivationLink} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white"><span className="inline-flex items-center gap-2"><Copy size={15} /> Copy activation link</span></button>
             <button type="button" onClick={() => { setActivationResult(null); setActiveMenu?.("Onboarding") }} className="rounded-xl border border-blue-200 px-4 py-2.5 text-sm font-semibold text-blue-700">Start onboarding separately</button>
             <p className="text-xs text-slate-500">Onboarding is not started automatically. In the onboarding workspace, HR must choose this existing employee and an active template.</p>
+            <button type="button" onClick={() => setActivationResult(null)} className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold">Done</button>
           </div>
         </Modal>
       )}

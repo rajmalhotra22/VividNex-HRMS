@@ -79,7 +79,7 @@ test("SMTP stays off in tests, requires credentials and forces TLS", () => {
   assert.throws(() => smtp.settings({ ...env, SMTP_PASSWORD: "" }))
 })
 test("mail dispatch uses the database address and rejects unrelated links", async (t) => {
-  const smtp = require("../services/smtp")
+  const smtp = require("../services/emailService")
   const mail = require("../services/mailPreview")
   t.mock.method(smtp, "enabled", () => true)
   let received
@@ -96,4 +96,59 @@ test("mail dispatch uses the database address and rejects unrelated links", asyn
   await mail.deliver("Task", "Check inbox", null, { _id: "one" })
   assert.equal(received.to, "one@example.invalid")
   await assert.rejects(mail.deliver("Reset", "Update", "https://other.invalid", { _id: "one" }))
+})
+
+test("Brevo ignores broad development SMTP overrides and limits test mail to one address", () => {
+  const { recipientAllowed } = require("../services/brevo")
+  const env = {
+    NODE_ENV: "development",
+    SMTP_LOCAL_TEST: "true",
+    SMTP_ALLOW_ALL_RECIPIENTS: "true",
+    SMTP_USER: "other@example.invalid",
+    SMTP_TEST_RECIPIENT: "designated@example.invalid",
+  }
+  assert.equal(recipientAllowed("other@example.invalid", env), false)
+  assert.equal(recipientAllowed("designated@example.invalid", env), true)
+  env.BREVO_TEST_RECIPIENT = "qa@example.invalid"
+  assert.equal(recipientAllowed("designated@example.invalid", env), false)
+  assert.equal(recipientAllowed("QA@example.invalid", env), true)
+  assert.equal(recipientAllowed("qa@example.invalid", { ...env, NODE_ENV: "test" }), false)
+  assert.equal(recipientAllowed("other@example.invalid", { NODE_ENV: "production" }), true)
+  const training = { NODE_ENV: "production", BREVO_ALLOWED_RECIPIENT: "qa@example.invalid" }
+  assert.equal(recipientAllowed("QA@example.invalid", training), true)
+  assert.equal(recipientAllowed("other@example.invalid", training), false)
+  assert.equal(recipientAllowed("other@example.invalid", { ...training, BREVO_ALLOWED_RECIPIENT: "" }), false)
+  assert.equal(recipientAllowed("a@example.invalid,b@example.invalid", { NODE_ENV: "production" }), false)
+})
+
+test("a preview is never a delivery confirmation or a live OTP", async (t) => {
+  const mail = require("../services/mailPreview")
+  const preview = t.mock.method(mail, "preview", async () => ({ message: "preview" }))
+  const store = t.mock.method(User, "findOneAndUpdate", () => { throw Error("Unexpected OTP write") })
+  const link = (process.env.CLIENT_URL || "http://localhost:5173") + "/activate#" + "a".repeat(64)
+  assert.equal(await mail.activation(link), false)
+  assert.equal(preview.mock.callCount(), 1)
+  assert.equal(store.mock.callCount(), 0)
+})
+
+test("a rejected activation dispatch cannot turn an existing employee into a failed creation", async (t) => {
+  const { addEmployee } = require("../controllers/employeeController")
+  const employee = { _id: "one", employeeId: "VN001", name: "Synthetic", email: "new@example.invalid" }
+  t.mock.method(User, "findOne", async () => null)
+  t.mock.method(User, "exists", async () => false)
+  t.mock.method(require("../models/Counter"), "findOneAndUpdate", async () => ({ sequence: 1 }))
+  const create = t.mock.method(User, "create", async () => employee)
+  t.mock.method(require("../services/mailPreview"), "activation", async () => { throw Error("Unavailable") })
+  const res = {
+    set() { return this },
+    status(code) { this.code = code; return this },
+    json(body) { this.body = body },
+  }
+  await addEmployee({ body: { ...employee, department: "Test", designation: "QA" } }, res)
+  assert.equal(create.mock.callCount(), 1)
+  assert.equal(res.code, 201)
+  assert.equal(res.body.success, true)
+  assert.equal(res.body.emailSent, false)
+  assert.equal(res.body.employee.id, employee._id)
+  assert.doesNotMatch(res.body.message, /email sent/i)
 })

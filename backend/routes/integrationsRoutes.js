@@ -70,8 +70,8 @@ api.get("/", authorize("Admin"), async (req, res) => {
                       : "Configuration Required",
       connected: false,
     })),
-    email: require("../services/smtp").enabled()
-      ? "SMTP configured · delivery unverified"
+    email: require("../services/emailService").enabled()
+      ? (process.env.MAIL_MODE === "brevo" ? "Brevo" : "SMTP") + " configured · delivery unverified"
       : "Preview only",
   })
 })

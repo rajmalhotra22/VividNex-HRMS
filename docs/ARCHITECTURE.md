@@ -53,9 +53,9 @@ User.department contains a name. Department.head and the separately maintained r
 
 ## Authentication
 
-Login accepts an employee code or email in employeeId. bcrypt verifies the password. A new random session ID replaces the previous ID on User. The signed token is an HttpOnly, SameSite Strict cookie with Secure enabled in production. The remembered session lasts seven days and an ordinary token lasts one day. The middleware checks token validity, the current session ID and account state. Logout, password changes and successful reset invalidate the session. By default the visual code is client-side. LOGIN_CAPTCHA=true enables a server-issued image backed by a single-use digest and a three-minute expiration.
+Login accepts an employee code or email in employeeId. bcrypt verifies the password. A new random session ID replaces the previous ID on User. The signed token uses an HttpOnly cookie, SameSite Strict by default and Secure in production. Production COOKIE_SAME_SITE=none requires an exact client Origin on writes. See the [deployment report](../FINAL_DEPLOYMENT_REPORT.md) for browser limitations. The remembered session lasts seven days and an ordinary token lasts one day. The middleware checks token validity, the current session ID and account state. Logout, password changes and successful reset invalidate the session. By default the visual code is client-side. LOGIN_CAPTCHA=true enables a server-issued image backed by a single-use digest and a three-minute expiration.
 
-A reset request returns a uniform response. The server stores a SHA-256 digest and expiry. The link carries the random token in a fragment. The form removes the fragment from the displayed address. Redemption atomically checks the digest and expiry, replaces the bcrypt password and removes the reset fields. Preview-only mail discards the link. The optional SMTP transport uses the account matched by the active digest. Review [provider configuration](PROVIDERS.md) first.
+A reset request returns a uniform response. The server stores a SHA-256 digest and expiry. The link carries the random token in a fragment. The form removes the fragment from the displayed address. Redemption atomically checks the digest and expiry, replaces the bcrypt password and removes the reset fields. Preview-only mail discards the link. The configured Brevo or SMTP transport uses the account matched by the active digest. Review [provider configuration](PROVIDERS.md) first.
 
 ## Failure and consistency boundaries
 
@@ -71,7 +71,7 @@ flowchart LR
   DB --> Worker[Reminder scans]
   Worker --> Inbox[Notice and SSE]
   Inbox --> UI
-  Worker --> Mail[Preview or configured SMTP]
+  Worker --> Mail[Preview, Brevo or SMTP]
   HR --> File[Library key resolver]
   File --> Disk[Private volume]
   File --> Cloud[Optional Azure container]

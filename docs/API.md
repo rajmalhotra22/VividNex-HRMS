@@ -37,6 +37,14 @@ Report example for a single calendar month using a synthetic training database
 
 Attendance sums working seconds. Late sums minutes on late rows. Overtime uses calculated shift minutes. Payroll totals net rupees, compensation totals gross rupees and reimbursements sum paise on reimbursed claims by creation month. Leave totals approved days by start date. Workforce counts active employees grouped by joining date. Hiring counts joiners and Exits counts completed processes. These are separate counts. Performance sums finalized scores. Training and Tasks sum progress points and Productivity counts completed tasks. Recruitment counts applications by distinct candidate threshold. Averages use records as the denominator. Salary metrics are HR/Admin only. Groups require five distinct subjects. Be aware of inference through repeated overlapping filters.
 
+## Account invitations
+
+Admin and HR receive a private activationLink and a Boolean emailSent after POST /employees, POST /recruitment/offers/{id}/convert with confirm set to true, or POST /account/regenerate/{id}. A 201 creation with emailSent false still created the account. Check configuration and regenerate from the employee directory. Never log the link or the response body. Regeneration supersedes the previous link and code.
+
+The frontend reads the token from the /activate URL fragment. POST /account/activate requires token, six-digit otp as a string, password and confirmPassword. Links last 24 hours and codes last five minutes with five attempts. POST /account/resend-otp takes the token, keeps the link deadline and enforces 60 seconds between sends. A 429 may include retryAfter. Preview returns 503 for resend and cannot activate an account by itself.
+
+POST /auth/forgot returns the same 202 message for known and unknown addresses within a mail mode. POST /auth/reset takes token, password and confirmation. Reset links last 15 minutes. Successful redemption revokes the current session.
+
 ## Errors and limits
 
 Expect 400 for invalid fields, 401 for an expired session, 403 for unauthorized actions, 404 for absent records, 409 for state or uniqueness conflicts, 413 for size limits, 422 for unreadable resumes and 429 for throttling. Most errors include message. Some routes send a text status or a generic failure. Never assume the client can infer authorization from a missing button. Check the response before changing UI state.
@@ -111,7 +119,7 @@ Authenticated paths below are relative to /api. The provider guide lists require
 | GET /privacy | Signed in, module, page and requestPage | At most 40 activity rows and 20 scoped requests, moreLogs and moreRequests |
 | POST /privacy/export | Signed in, type SVG, CSV, PDF or Excel XLSX | 204 records export intent, 400 unsupported format |
 
-PUT /notifications/preferences accepts muted categories, browser, emailPreview and emailDelivery booleans. Simulated mail preferences never opt an account into SMTP. Keep passwords, bearer tokens and identity metadata out of application logs.
+PUT /notifications/preferences accepts muted categories, browser, emailPreview and emailDelivery booleans. Simulated mail preferences never opt an account into live email. Keep passwords, bearer tokens and identity metadata out of application logs.
 
 ### Document holds and personal actions
 

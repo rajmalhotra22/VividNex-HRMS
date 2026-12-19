@@ -5,9 +5,11 @@ The training profile needs no provider account. Keep the defaults in [the exampl
 ## Mail and notifications
 
 1. Use MAIL_MODE=preview for classroom sessions. Activation and recovery links are rendered in memory and discarded. Existing simulation preferences do not enable real alerts.
-2. Only after approval, use NODE_ENV=production, MAIL_MODE=smtp and an exact HTTPS CLIENT_URL. Set SMTP_HOST, SMTP_FROM, SMTP_USER, SMTP_PASSWORD and SMTP_PORT. Port 465 uses implicit TLS and 587 requires STARTTLS. Verify the sending domain with the mail provider and use a test mailbox.
-3. Activation and reset links go to the account matched by the unexpired token digest. Active employees separately enable Email inbox alerts in Notifications. Muted categories stay muted. SMTP failure does not undo an inbox insert. There is no retry spool or bounce processor. A new account link can be requested if delivery fails.
+2. For approved Render delivery use NODE_ENV=production, an exact HTTPS CLIENT_URL, MAIL_MODE=brevo, BREVO_API_KEY and BREVO_FROM. Configure the [Brevo sender and domain](https://developers.brevo.com/docs/send-a-transactional-email). The HTTPS adapter requires HTTP 201 with a message ID. This confirms provider acceptance only. See the [Render handoff](../FINAL_DEPLOYMENT_REPORT.md) before testing. On other eligible infrastructure the alternative MAIL_MODE=smtp uses SMTP_HOST, SMTP_FROM, SMTP_USER, SMTP_PASSWORD and SMTP_PORT. Port 465 uses implicit TLS and 587 requires STARTTLS.
+3. Activation and reset links go to the account matched by the unexpired token digest. Active employees separately enable Email inbox alerts in Notifications. Muted categories stay muted. Mail failure does not undo an inbox insert. There is no retry spool or bounce processor. A new account link can be requested if delivery fails.
 4. Enable NOTIFICATIONS_ENABLED for scheduled scans. Preserve cookies and disable proxy buffering for /api/notifications/stream. Run a single worker unless routing or shared event delivery has been tested.
+
+For development, the Brevo adapter restricts delivery to BREVO_TEST_RECIPIENT, falling back to SMTP_TEST_RECIPIENT for an existing designated test mailbox. The SMTP allow-all switch has no effect on Brevo. A designated address can still receive real mail. Keep MAIL_MODE=preview for local work without explicit delivery approval.
 
 ## Identity
 

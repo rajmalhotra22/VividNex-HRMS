@@ -10,6 +10,15 @@ node_modules/
 *.key
 *.p12
 *.pfx
+*.ppk
+*.jks
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+.aws/
+.render/
+.envrc
 
 # Build files
 dist/
@@ -29,6 +38,18 @@ backups/
 dumps/
 *.sqlite
 *.db
+*.bson
+*.bson.gz
+*.dump
+*.dump.gz
+*.archive
+*.archive.gz
+*.sql
+*.sql.gz
+dump/
+private-learning/
+private-offboarding/
+private-onboarding/
 
 # Testing
 coverage/

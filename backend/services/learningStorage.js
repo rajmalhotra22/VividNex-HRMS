@@ -1,6 +1,4 @@
-const fs = require("node:fs/promises")
 const path = require("node:path")
-const crypto = require("node:crypto")
 const multer = require("multer")
 const { FILE_EXTENSIONS } = require("../utils/learningRules")
 
@@ -8,6 +6,7 @@ const STORAGE_ROOT = path.resolve(
   process.env.LEARNING_STORAGE_DIR || path.join(__dirname, "..", "private-learning")
 )
 
+const MAX_FILE_SIZE = 50 * 1024 * 1024
 const MIME_TYPES = new Map([
   [".pdf", ["application/pdf"]],
   [".doc", ["application/msword", "application/octet-stream"]],
@@ -44,9 +43,11 @@ function contentMatchesExtension(buffer, extension) {
   return false
 }
 
+const files = require("./privateFiles")("learning", STORAGE_ROOT, /^[a-f0-9]{48}\.(pdf|doc|docx|txt|png|jpg|jpeg|webp|mp4|webm)$/, MAX_FILE_SIZE)
+
 const uploadLearningFile = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 50 * 1024 * 1024, files: 1 },
+  limits: { fileSize: MAX_FILE_SIZE, files: 1 },
   fileFilter(req, file, callback) {
     const extension = path.extname(file.originalname || "").toLowerCase()
     const allowed = FILE_EXTENSIONS.includes(extension) ||
@@ -67,10 +68,7 @@ async function saveLearningFile(file) {
     error.status = 400
     throw error
   }
-  await fs.mkdir(STORAGE_ROOT, { recursive: true, mode: 0o700 })
-  const key = `${crypto.randomBytes(24).toString("hex")}${extension}`
-  const destination = path.join(STORAGE_ROOT, key)
-  await fs.writeFile(destination, file.buffer, { flag: "wx", mode: 0o600 })
+  const key = await files.save(file.buffer, extension)
   return {
     key,
     name: path.basename(file.originalname).slice(0, 180),
@@ -79,23 +77,12 @@ async function saveLearningFile(file) {
   }
 }
 
-function getLearningFilePath(key) {
-  if (typeof key !== "string" || !/^[a-f0-9]{48}\.(pdf|doc|docx|txt|png|jpg|jpeg|webp|mp4|webm)$/.test(key)) {
-    return null
-  }
-  const resolved = path.resolve(STORAGE_ROOT, key)
-  return resolved.startsWith(`${STORAGE_ROOT}${path.sep}`) ? resolved : null
-}
-
-async function removeLearningFile(key) {
-  const filePath = getLearningFilePath(key)
-  if (filePath) await fs.rm(filePath, { force: true })
-}
-
 module.exports = {
   STORAGE_ROOT,
   uploadLearningFile,
   saveLearningFile,
-  getLearningFilePath,
-  removeLearningFile
+  getLearningFilePath: files.localPath,
+  readLearningFile: files.read,
+  sendLearningFile: files.send,
+  removeLearningFile: files.remove
 }

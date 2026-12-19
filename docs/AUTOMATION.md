@@ -6,7 +6,7 @@ Notifications are keyed by recipient and event. The user must be active and the 
 
 The application worker scans the most recent source state every 30 seconds and stores a MongoDB checkpoint after a successful change scan. The first run looks back one hour. Multiple edits between scans may collapse to the latest state. Hourly scans use distinct reminder keys for training, tasks, open attendance, expiring documents, configured holidays, ticket SLA, asset warranties and private celebrations. Multiple workers can scan the same inputs. Unique keys deduplicate inserts. There is no guaranteed delivery of every intermediate transition. Monitor worker errors and review clock synchronization.
 
-mailPreview.js renders branded HTML with escaped content using Nodemailer JSON transport. The reserved preview address cannot deliver mail through that transport. Preview remains the default. A separate emailDelivery preference opts in to configured SMTP alerts. Account recovery and activation use expiring token ownership checks. See [configuration](PROVIDERS.md).
+mailPreview.js renders branded HTML with escaped content using Nodemailer JSON transport. The reserved preview address cannot deliver mail through that transport. Preview remains the default. A separate emailDelivery preference opts in to configured Brevo or SMTP alerts. Account recovery and activation use expiring token ownership checks. See [configuration](PROVIDERS.md).
 
 ## Assistant boundaries
 

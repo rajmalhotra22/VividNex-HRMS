@@ -24,7 +24,7 @@ async function notify(recipient, category, key, message) {
     )
     if (!result.upsertedCount) return
     changes.emit(String(recipient))
-    if (prefs?.emailDelivery && require("./smtp").enabled()) {
+    if (prefs?.emailDelivery && require("./emailService").enabled()) {
       await mail.deliver(
         category,
         "There is a new update in your secure inbox.",

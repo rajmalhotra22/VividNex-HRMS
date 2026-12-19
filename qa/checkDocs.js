@@ -6,6 +6,7 @@ const read = (name) => fs.readFileSync(path.resolve(root, name), "utf8")
 const files = [
   "README.md",
   "FINAL_PROJECT_STATUS.md",
+  "FINAL_DEPLOYMENT_REPORT.md",
   "TEST_REPORT.md",
   "PROJECT_PROGRESS.md",
   "DEVELOPMENT_ROADMAP.md",

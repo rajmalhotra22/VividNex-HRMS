@@ -40,7 +40,10 @@ router.post("/logout", protect, logout)
 const recovery = require("../services/recovery")
 const recoveryLimiter = rateLimit({ windowMs: 15 * 60000, limit: 8 })
 router.post("/forgot", recoveryLimiter, (req, res) => {
-  res.status(202).json({ message: "If eligible, your request has been accepted. Email delivery is disabled in preview mode." })
+  const message = require("../services/emailService").enabled()
+    ? "If your account is eligible, check your email for a reset link."
+    : "Request accepted. Email delivery is disabled in preview mode."
+  res.status(202).json({ message })
   recovery.request(req.body?.email).catch(error => console.error("Recovery error", error.name))
 })
 router.post("/reset", recoveryLimiter, async (req, res) => {

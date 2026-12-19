@@ -39,7 +39,7 @@ router.get("/", async (req, res) => {
     Notice.countDocuments(filter),
   ])
   res.json({
-    smtp: require("../services/smtp").enabled(),
+    smtp: require("../services/emailService").enabled(),
     items,
     unread,
     prefs: prefs || { muted: [] },
@@ -56,7 +56,7 @@ router.put("/preferences", async (req, res) => {
       muted,
       browser: browser === true,
       emailPreview: emailPreview === true,
-      emailDelivery: req.body.emailDelivery === true && require("../services/smtp").enabled(),
+      emailDelivery: req.body.emailDelivery === true && require("../services/emailService").enabled(),
     },
     { upsert: true },
   )

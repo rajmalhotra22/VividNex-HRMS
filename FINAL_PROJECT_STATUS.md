@@ -1,12 +1,12 @@
-# VividNex HRMS status on 18 December 2026
+# VividNex HRMS status on 19 December 2026
 
-**Partial implementation through Step 83.** The workspace remains in development. The latest validated work covers skill benchmarks, inbox reminder outcomes and plain-text account previews and concurrent shift approvals. No production rollout has been performed.
+**Partial implementation through Step 83.** The workspace remains in development. See the [deployment report](FINAL_DEPLOYMENT_REPORT.md) for the local production entry-point test, synthetic Brevo and OTP checks and remaining hosting blockers. The public frontend root served HTML, but direct dashboard, activation and reset requests returned 404. The backend deployment is pending.
 
-Use [the feature checklist](docs/FEATURES.md) for each module, [the test report](TEST_REPORT.md) for reproducible evidence, and [the roadmap](DEVELOPMENT_ROADMAP.md) for acceptance requirements. The [handoff](NEXT_ACTIONS.md) records the next development tasks. Preserve the nested frontend repository and all local changes.
+Use [the feature checklist](docs/FEATURES.md) for each module, [the test report](TEST_REPORT.md) for reproducible evidence, and [the roadmap](DEVELOPMENT_ROADMAP.md) for acceptance requirements. The [handoff](NEXT_ACTIONS.md) records the next development tasks. Preserve the existing working tree, including new service files.
 
 ## Remaining work
 
-- Complete provider adapters and test against local doubles before approved provider sandboxes. Mail currently stays in memory. Users cannot receive a reset or activation email through this transport.
+- Configure the SPA rewrite, production origins, cookies, Atlas access, durable storage and Brevo. Preview mode cannot deliver codes. Verify provider acceptance and receipt in an approved test mailbox before launch.
 - Finish local coverage for report volume, mixed-region schedules, approval and handover forms, audit retention, analytics uncertainty and parsing variants. Review payroll rules with an authorized owner before relying on results.
 - Complete request and response schema documentation and review accessibility with assistive technology and physical devices.
 - Rehearse backup restoration with disposable data and run container and hosted CI checks in an authorized environment. Configuration parsing alone does not exercise the containers.

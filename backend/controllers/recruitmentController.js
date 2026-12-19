@@ -1357,29 +1357,68 @@ async function recordOfferResponse(req, res) {
 
 async function convertCandidate(req, res) {
   const session = await mongoose.startSession()
+
   try {
-    if (req.body.confirm !== true) return fail(res, 400, "Explicit confirmation is required before employee conversion")
-    let conversion
-    await session.withTransaction(async () => {
+    if (req.body?.confirm !== true) {
+      return fail(
+        res,
+        400,
+        "Explicit confirmation is required before employee conversion"
+      )
+    }
+
+    if (!isValidId(req.params.id)) return fail(res, 400, "Invalid offer ID")
+
+    const conversion = await session.withTransaction(async () => {
       const offer = await Offer.findById(req.params.id)
-        .populate("department", "name")
+        .populate({ path: "department", select: "name", ordered: true })
         .populate({
           path: "application",
+          ordered: true,
           populate: [
-            { path: "candidate" },
-            { path: "job", select: "employmentType" }
+            { path: "candidate", ordered: true },
+            { path: "job", select: "employmentType", ordered: true }
           ]
         })
         .session(session)
-      if (!offer) throw Object.assign(new Error("Offer not found"), { status: 404 })
-      if (offer.status !== "Accepted") throw Object.assign(new Error("Only candidates with accepted offers can be converted"), { status: 409 })
-      if (offer.application.status === "Hired" || offer.status === "Converted") {
-        throw Object.assign(new Error("This candidate has already been converted"), { status: 409 })
+
+      if (!offer) {
+        throw Object.assign(
+          new Error("Offer not found"),
+          { status: 404 }
+        )
       }
-      const candidate = offer.application.candidate
-      if (await User.exists({ email: candidate.email }).session(session)) {
-        throw Object.assign(new Error("An employee account already exists for this candidate email"), { status: 409 })
+
+      if (offer.status !== "Accepted") {
+        throw Object.assign(
+          new Error("Only candidates with accepted offers can be converted"),
+          { status: 409 }
+        )
       }
+
+      if (!offer.department || !offer.application?.candidate || !offer.application.job) {
+        throw Object.assign(new Error("Offer details are incomplete"), { status: 409 })
+      }
+      if (offer.application.status === "Hired") {
+        throw Object.assign(
+          new Error("This candidate has already been converted"),
+          { status: 409 }
+        )
+      }
+
+      const { candidate, job } = offer.application
+
+      if (
+        await User.exists({
+          email: candidate.email
+        }).session(session)
+      ) {
+        throw Object.assign(
+          new Error("An employee account already exists for this candidate email"),
+          { status: 409 }
+        )
+      }
+
       const account = await createEmployeeAccount({
         name: candidate.name,
         email: candidate.email,
@@ -1387,29 +1426,62 @@ async function convertCandidate(req, res) {
         department: offer.department.name,
         designation: offer.designation,
         joiningDate: offer.joiningDate,
-        employmentType: offer.application.job?.employmentType || "Full Time",
+        employmentType: job.employmentType === "Internship" ? "Intern" : job.employmentType,
         salary: offer.salary
       }, session)
+
       offer.status = "Converted"
+
       await offer.save({ session })
+
       await Application.updateOne(
         { _id: offer.application._id },
         {
-          $set: { status: "Hired" },
-          $push: { statusHistory: { status: "Hired", changedBy: req.user._id, note: `Converted to employee ${account.employee.employeeId}` } }
+          $set: {
+            status: "Hired"
+          },
+          $push: {
+            statusHistory: {
+              status: "Hired",
+              changedBy: req.user._id,
+              note: `Converted to employee ${account.employee.employeeId}`
+            }
+          }
         },
         { session }
       )
-      conversion = {
-        employee: account.employee,
-        activationLink: account.activationLink
-      }
+
+      return account
     })
-    await require("../services/mailPreview").activation(conversion.activationLink)
+
+    // Send activation email only after successful conversion
+
+    let emailSent = false
+
+    try {
+      emailSent =
+        (await require("../services/mailPreview").activation(
+          conversion.activationLink
+        )) === true
+
+    } catch (error) {
+      console.error(
+        "Recruitment activation email error:",
+        error.name
+      )
+    }
+
     res.set("Cache-Control", "no-store")
+
     return res.status(201).json({
       success: true,
-      message: "Candidate converted to employee; share the private activation link securely",
+
+      message: emailSent
+        ? "Candidate converted to employee. Activation link and OTP sent."
+        : "Candidate converted to employee, but email delivery was not confirmed.",
+
+      emailSent,
+
       employee: {
         id: conversion.employee._id,
         employeeId: conversion.employee.employeeId,
@@ -1417,18 +1489,34 @@ async function convertCandidate(req, res) {
         email: conversion.employee.email,
         accountActivated: false
       },
+
       activationLink: conversion.activationLink
     })
+
   } catch (error) {
-    console.error("Candidate conversion error:", error.name)
-    if (error.status) return fail(res, error.status, error.message)
-    if (error.code === 11000) return fail(res, 409, "Candidate was converted concurrently or already exists")
+    console.error(
+      "Candidate conversion error:",
+      error.name
+    )
+
+    if (error.status) {
+      return fail(res, error.status, error.message)
+    }
+
+    if (error.code === 11000) {
+      return fail(
+        res,
+        409,
+        "Candidate was converted concurrently or already exists"
+      )
+    }
+
     return fail(res, 500, "Unable to convert candidate")
+
   } finally {
     await session.endSession()
   }
 }
-
 async function getMyApplications(req, res) {
   try {
     const candidate = await Candidate.findOne({ email: req.user.email }).select("_id")

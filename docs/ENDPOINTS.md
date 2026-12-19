@@ -1,6 +1,6 @@
 # API operations
 
-394 registered method and path combinations. Prefix each path with `/api` or `/api/v1`. The role column describes the router guard only. Session means a valid cookie is required. Controllers can further restrict managers, owners, participants and workflow states. A question mark marks an optional input. See [API guide](API.md) for examples and response conventions.
+395 registered method and path combinations. Prefix each path with `/api` or `/api/v1`. The role column describes the router guard only. Session means a valid cookie is required. Controllers can further restrict managers, owners, participants and workflow states. A question mark marks an optional input. See [API guide](API.md) for examples and response conventions.
 
 | Operation | Router access | Selected body keys |
 |---|---|---|
@@ -21,7 +21,8 @@
 | `GET /employees/{id}` | Admin, HR | See handler |
 | `PUT /employees/{id}` | Admin, HR | See handler |
 | `DELETE /employees/{id}` | Admin | See handler |
-| `POST /account/activate` | Public | token password confirmPassword |
+| `POST /account/activate` | Public | token otp password confirmPassword |
+| `POST /account/resend-otp` | Public | token |
 | `POST /account/regenerate/{id}` | Admin, HR | See handler |
 | `GET /profile` | Session | See handler |
 | `PUT /profile` | Session | See handler |
@@ -103,7 +104,7 @@
 | `POST /recruitment/offers/{id}/resubmit` | Admin, HR | See handler |
 | `POST /recruitment/offers/{id}/approval` | Admin, HR | See handler |
 | `POST /recruitment/offers/{id}/response` | Admin, HR | See handler |
-| `POST /recruitment/offers/{id}/convert` | Admin, HR | See handler |
+| `POST /recruitment/offers/{id}/convert` | Admin, HR | confirm |
 | `GET /performance/dashboard` | Session | See handler |
 | `GET /performance/analytics` | Session | See handler |
 | `GET /performance/report` | Session | See handler |

@@ -5,6 +5,7 @@ import api from "../../services/api"
 
 function EmployeeForm({
   employee,
+  departments,
   onClose,
   onSuccess,
   darkMode
@@ -29,20 +30,6 @@ function EmployeeForm({
     emergencyContact:
       employee?.emergencyContact || ""
   })
-
-  const departments = [
-    "Development",
-    "Human Resources",
-    "Marketing",
-    "Finance",
-    "Design",
-    "Operations",
-    "Sales",
-    "IT Support",
-    "Management",
-    "Quality Assurance",
-    "Unassigned"
-  ]
 
   const inputClass = `
     w-full rounded-xl px-4 py-3 border
@@ -103,7 +90,11 @@ function EmployeeForm({
         )
       }
 
-      toast.success(response.data.message)
+      if (!employee && response.data.emailSent !== true) {
+        toast("Employee created, but email delivery was not confirmed.", { icon: "⚠️" })
+      } else {
+        toast.success(response.data.message)
+      }
 
       onSuccess(response.data)
 
@@ -350,6 +341,9 @@ function EmployeeForm({
                     Select Department
                   </option>
 
+                  {form.department && !departments.includes(form.department) && (
+                    <option value={form.department}>{form.department}</option>
+                  )}
                   {departments.map((department) => (
 
                     <option

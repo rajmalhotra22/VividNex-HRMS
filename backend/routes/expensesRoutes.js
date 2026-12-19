@@ -190,7 +190,7 @@ api.get("/:id/receipts/:receipt", async (req, res) => {
   const row = await Expense.findOne({ ...(await scope(req.user)), _id: req.params.id })
   const file = row?.receipts.id(req.params.receipt)
   requireValue(file, "Receipt unavailable", 404)
-  res.download(getDocumentStorageProvider().resolve(file.key), file.originalName)
+  await getDocumentStorageProvider().send(res, file.key, file.originalName)
 })
 fileEndpoint(api, Expense, scope)
 api.post("/:id", async (req, res) => {

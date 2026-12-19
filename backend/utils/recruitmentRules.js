@@ -135,7 +135,8 @@ function validateCandidateInput(body) {
   if (typeof body.name !== "string" || !body.name.trim() || body.name.trim().length > 100) {
     return "Enter a valid candidate name"
   }
-  if (typeof body.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())) {
+  if (typeof body.email !== "string" || body.email.trim().length > 254 ||
+      !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(body.email.trim())) {
     return "Enter a valid email address"
   }
   if (typeof body.phone !== "string" || !/^[+\d() -]{7,20}$/.test(body.phone.trim())) {

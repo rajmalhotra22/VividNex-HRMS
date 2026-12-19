@@ -2,7 +2,27 @@
 
 Checks on 17 December 2026 used Node 20.20.2, synthetic inputs and temporary storage. The production application server was never started against a configured database. No production email, payment or deployment was attempted.
 
-## Reproduce from the workspace root
+## 19 December 2026 verification
+
+The [deployment report](FINAL_DEPLOYMENT_REPORT.md) supersedes earlier release notes. Node 20.20.2 passed 107 backend tests, syntax checks across 215 backend JS files, 173 application imports and static analysis. Frontend lint and build passed. The full local command is below. Run it from the workspace root with installed dependencies, a compatible cached MongoDB binary and Chrome. Remove QA_CHROME for installed Playwright Chromium.
+
+```sh
+npm --prefix backend test
+node qa/static.js
+node qa/config.js
+node qa/checkDocs.js
+npm --prefix frontend run lint
+npm --prefix frontend run build
+QA_VOLUME=1 QA_PRODUCTION=1 QA_ALL_ROLES=1 QA_DIST=frontend/dist QA_CHROME=1 node qa/isolated.js
+```
+
+The production build defaults to /api. Use that prefix for isolated testing. QA_PRODUCTION launches server.js and the admin script from a temporary directory with explicit synthetic environment values and its own loopback database. The API test uses a local proxy and switches synthetic addresses before Chrome so both clients exercise real IP limits. Mocked rejection messages and conversion conflicts are intentional. No external delivery is attempted. A separate HTTPS Chrome probe verified cross-site and same-site login, access, logout and revocation using temporary loopback origins. The four-role Chrome pass covered 101 sidebar visits. The Chrome account flow uses a synthetic server challenge, submits credentials and reloads the dashboard. Other sidebar visits use cookies from the fixture login API.
+
+## Render preparation
+
+The focused storage, mail and configuration tests passed (18 cases). `QA_GRIDFS=1 QA_PRODUCTION=1 node qa/isolated.js` passed with a disposable replica set, including multi-chunk file round trips across a database reconnect, pre-existing local keys, cross-scope denial and partial-upload cleanup. The API checks used GridFS for attachments. Brevo was mocked. Frontend lint and a build with the intended hosted API prefix passed. See the deployment report for live evidence.
+
+## Earlier reproduction instructions
 
 Run npm ci separately in backend, frontend and qa in a clean checkout with a compatible Node runtime. These commands assume dependencies are installed. The independent QA package can download a MongoDB binary for the first run. It launches a single disposable replica-set member, initializes model indexes and rejects any connection URI other than the generated loopback test database. Use an isolated CI runner.
 
@@ -16,7 +36,7 @@ VITE_API_URL=/api npm --prefix frontend run build -- --outDir ../qa/artifacts/di
 QA_DIST=qa/artifacts/dist QA_CHROME=1 node qa/isolated.js
 ```
 
-For bundled Chromium, install it using the Playwright CLI in qa and omit QA_CHROME. Set QA_SCREENSHOTS to a disposable output directory for synthetic captures. The browser test builds its own authenticated cookie through the login API. It exercises the server image refresh on the login form. Credential submission uses the API. It blocks requests outside the temporary origin. No Atlas URI or real account is required.
+For bundled Chromium, install it using the Playwright CLI in qa and omit QA_CHROME. Set QA_SCREENSHOTS to a disposable output directory for synthetic captures. The original navigation test uses cookies from the login API. The expanded Chrome account test also submits the login form. It blocks requests outside the temporary origin. No Atlas URI or real account is required.
 
 ## Evidence
 

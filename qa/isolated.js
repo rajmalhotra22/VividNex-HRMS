@@ -1029,30 +1029,7 @@ async function exercise() {
   await request("Z", "auth/reset", reset)
   await request("Z", "auth/reset", reset, 400)
   await request("Z", "profile", undefined, 401)
-  const inactive = await backend("./models/User").create({
-    employeeId: "QAX",
-    name: "Synthetic pending",
-    email: "x@example.invalid",
-    department: "QA Other",
-    accountActivated: false,
-    isActive: false,
-    password,
-  })
-  const regen = "account/regenerate/" + inactive._id
-  await request("E", regen, {}, 403)
-  const oldLink = await request("A", regen, {})
-  const newLink = await request("H", regen, {})
-  const activate = (record, status) =>
-    request(
-      null,
-      "account/activate",
-      { token: record.activationLink.split("#")[1], password, confirmPassword: password },
-      status,
-    )
-  await activate(oldLink, 400)
-  await activate(newLink, 200)
-  await activate(newLink, 400)
-  console.log("PASS activation regeneration, access, replay and invalidation")
+  await require("./accountFlows").accountFlows({ backend, origin, request, accounts, password })
   console.log(
     "PASS transactional attendance, pay lock, assistant, workflows, trends, privacy, reporting, reset replay and revocation",
   )
@@ -1135,6 +1112,8 @@ async function browserChecks() {
             ),
         )
         await page.waitForTimeout(160)
+        if (id === "A" && name === "Employees") await require("./accountFlows").browserEmployee(page, origin, backend)
+        if (id === "A" && name === "Recruitment") await require("./accountFlows").browserRecruitment(page)
         if (name==="Documents" && ["H","A"].includes(id)){
           await page.getByRole("button",{name:"Archived",exact:true}).click()
           await page.getByLabel("View history for Synthetic document").click()
@@ -1265,6 +1244,14 @@ async function main() {
     ACTIVITY_SIGNING_KEY: randomBytes(32).toString("hex"),
     JWT_SECRET: randomBytes(32).toString("hex"),
     NODE_ENV: "test",
+    MAIL_MODE: "preview",
+    COOKIE_SAME_SITE: "strict",
+    TRUST_PROXY_HOPS: "1",
+    SSO_ENABLED: "false",
+    HOLIDAY_PUBLISH: "false",
+    DIGILOCKER_ENABLED: "false",
+    DOCUSIGN_ENABLED: "false",
+    ONBOARDING_BANK_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
     MONGO_URI: "",
     CLIENT_URL: "",
     AI_ENABLED: "false",
@@ -1282,6 +1269,8 @@ async function main() {
   try {
     const url = replica.getUri("vn_synthetic")
     assert.match(url, /^mongodb:\/\/127\.0\.0\.1:\d+\/vn_synthetic\?/)
+    if (process.env.QA_PRODUCTION === "1") await require("./production")(replica.getUri("vn_bootstrap"), dir)
+    if (process.env.QA_GRIDFS === "1") await require("./gridfs")(url)
     const app = express()
     const dist = process.env.QA_DIST && path.resolve(process.env.QA_DIST)
     server = app.listen(0, "127.0.0.1")
@@ -1296,8 +1285,14 @@ async function main() {
           "Build with VITE_API_URL=/api",
         )
       app.use(express.static(dist))
-      app.get("/dashboard", (req, res) => res.sendFile(path.join(dist, "index.html")))
+      app.get(["/dashboard", "/activate", "/forgot-password", "/locker-return", "/verify-certificate/:token"], (req, res) => res.sendFile(path.join(dist, "index.html")))
     }
+    // Model two clients behind a single trusted proxy. Keep all real route limits intact.
+    let clientIp = "192.0.2.1"
+    app.use((req, res, next) => {
+      req.headers["x-forwarded-for"] = clientIp
+      next()
+    })
     app.use(api)
     assert.equal((await fetch(origin + "/health")).status, 200)
     assert.equal((await fetch(origin + "/ready")).status, 503)
@@ -1307,7 +1302,10 @@ async function main() {
     await seed()
     if (process.env.QA_VOLUME === "1") await require("./volume")(backend("./models/User"), request)
     await exercise()
-    if (dist) await browserChecks()
+    if (dist) {
+      clientIp = "192.0.2.2"
+      await browserChecks()
+    }
   } finally {
     server?.closeAllConnections()
     server?.close()
@@ -1318,6 +1316,10 @@ async function main() {
   }
 }
 main().catch((error) => {
-  console.error(error)
+  // Avoid dumping request bodies, Playwright form values or private links.
+  console.error(String(error.stack || error.name)
+    .replace(/\b[0-9a-f]{32,}\b/gi, "[redacted]")
+    .replace(/\b\d{6}\b/g, "[redacted]")
+    .replace(/(fill\()[^)]*/g, "$1[redacted]"))
   process.exitCode = 1
 })

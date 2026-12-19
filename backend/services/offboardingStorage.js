@@ -1,5 +1,3 @@
-const crypto = require("node:crypto")
-const fs = require("node:fs/promises")
 const path = require("node:path")
 const multer = require("multer")
 
@@ -25,6 +23,8 @@ function matchesFileSignature(buffer, extension) {
   }
   return false
 }
+
+const files = require("./privateFiles")("exits", STORAGE_ROOT, /^[a-f0-9]{48}\.(pdf|png|jpg|jpeg)$/, MAX_FILE_SIZE)
 
 const uploadExitFile = multer({
   storage: multer.memoryStorage(),
@@ -55,12 +55,7 @@ async function saveExitFile(file) {
     throw error
   }
 
-  await fs.mkdir(STORAGE_ROOT, { recursive: true, mode: 0o700 })
-  const storedName = `${crypto.randomBytes(24).toString("hex")}${extension}`
-  await fs.writeFile(path.join(STORAGE_ROOT, storedName), file.buffer, {
-    flag: "wx",
-    mode: 0o600
-  })
+  const storedName = await files.save(file.buffer, extension)
   return {
     storedName,
     originalName: path.basename(file.originalname).slice(0, 180),
@@ -69,24 +64,14 @@ async function saveExitFile(file) {
   }
 }
 
-function getExitFilePath(storedName) {
-  if (typeof storedName !== "string" ||
-      !/^[a-f0-9]{48}\.(pdf|png|jpg|jpeg)$/.test(storedName)) return null
-  const resolved = path.resolve(STORAGE_ROOT, storedName)
-  return resolved.startsWith(`${STORAGE_ROOT}${path.sep}`) ? resolved : null
-}
-
-async function removeExitFile(storedName) {
-  const resolved = getExitFilePath(storedName)
-  if (resolved) await fs.rm(resolved, { force: true })
-}
-
 module.exports = {
   MAX_FILE_SIZE,
   STORAGE_ROOT,
-  getExitFilePath,
+  getExitFilePath: files.localPath,
+  readExitFile: files.read,
+  sendExitFile: files.send,
   matchesFileSignature,
-  removeExitFile,
+  removeExitFile: files.remove,
   saveExitFile,
   uploadExitFile
 }

@@ -1,5 +1,4 @@
 const crypto = require("node:crypto")
-const fs = require("node:fs/promises")
 const mongoose = require("mongoose")
 const User = require("../models/User")
 const Onboarding = require("../models/Onboarding")
@@ -11,7 +10,7 @@ const AssetAllocation = require("../models/AssetAllocation")
 const ProbationReview = require("../models/ProbationReview")
 const OnboardingGeneratedDocument = require("../models/OnboardingGeneratedDocument")
 const {
-  getOnboardingFilePath,
+  readOnboardingFile,
   removeOnboardingFile,
   saveOnboardingFile
 } = require("../services/onboardingStorage")
@@ -246,9 +245,7 @@ exports.downloadDocument = async (req, res) => {
       return fail(res, 404, "Document version not found")
     }
     const version = document.versions[versionNumber - 1]
-    const filePath = getOnboardingFilePath(version.storageKey)
-    if (!filePath) return fail(res, 404, "Document file not found")
-    const buffer = await fs.readFile(filePath)
+    const buffer = await readOnboardingFile(version.storageKey)
     res.set({
       "Cache-Control": "private, no-store",
       "Content-Type": version.mimeType,
@@ -622,9 +619,7 @@ exports.downloadPolicyAttachment = async (req, res) => {
     if (!policy) return fail(res, 404, "Policy not found")
     const version = policy.versions.find((item) => item.version === versionNumber)
     if (!version?.attachmentKey) return fail(res, 404, "Policy attachment not found")
-    const filePath = getOnboardingFilePath(version.attachmentKey)
-    if (!filePath) return fail(res, 404, "Policy attachment is unavailable")
-    const buffer = await fs.readFile(filePath)
+    const buffer = await readOnboardingFile(version.attachmentKey)
     res.set({
       "Cache-Control": "private, no-store",
       "Content-Type": "application/pdf",

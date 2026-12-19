@@ -164,7 +164,8 @@ app.use(helmet())
 
 app.use(cors({
   origin: process.env.CLIENT_URL || "http://localhost:5173",
-  credentials: true
+  credentials: true,
+  exposedHeaders: ["Retry-After"]
 }))
 
 app.use(express.json())
@@ -177,8 +178,12 @@ app.use(cookieParser())
 
 app.use("/api", require("./middleware/activity").activity)
 app.use("/api", (req,res,next) => {
-  const origin=req.get("Origin")
-  if (origin && origin !== (process.env.CLIENT_URL || "http://localhost:5173") && !["GET","HEAD","OPTIONS"].includes(req.method)) return res.sendStatus(403)
+  const origin = req.get("Origin")
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const allowed = process.env.CLIENT_URL || "http://localhost:5173"
+    if ((origin && origin !== allowed) || (!origin && process.env.COOKIE_SAME_SITE === "none"))
+      return res.sendStatus(403)
+  }
   next()
 })
 
@@ -364,7 +369,7 @@ const startServer = async () => {
 
   await Promise.all(Object.values(mongoose.models).map(model => model.init()))
   const timer = process.env.NOTIFICATIONS_ENABLED !== "false" ? require("./services/notifications").startNotifications() : null
-  const server = app.listen(PORT, () => {
+  const server = app.listen(PORT, process.env.BIND_HOST || "0.0.0.0", () => {
     console.log(JSON.stringify({ event: "listening", port: PORT }))
   })
   function shutdown() {

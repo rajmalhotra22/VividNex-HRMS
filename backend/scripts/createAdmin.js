@@ -1,4 +1,4 @@
-require("dotenv").config()
+require("dotenv").config({ quiet: true })
 
 const mongoose = require("mongoose")
 const User = require("../models/User")
@@ -8,6 +8,7 @@ const createAdmin = async () => {
   try {
     await connectDB()
 
+    await User.init()
     const existingAdmin = await User.findOne({
       role: "Admin"
     })
@@ -21,17 +22,15 @@ const createAdmin = async () => {
       throw new Error("Admin details missing")
     }
 
-    const admin = await User.create({
+    await User.create({
       employeeId: "VN001",
-      name: "Raj Malhotra",
+      name: process.env.ADMIN_NAME?.trim() || "Raj Malhotra",
       email: process.env.ADMIN_EMAIL,
       password: process.env.ADMIN_PASSWORD,
       role: "Admin"
     })
 
-    console.log("Admin Created Successfully ✅")
-    console.log("Employee ID:", admin.employeeId)
-    console.log("Role:", admin.role)
+    console.log("Admin created successfully")
 
   } catch (error) {
     console.error("Admin creation failed:", error.name)

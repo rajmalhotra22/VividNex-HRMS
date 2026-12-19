@@ -35,7 +35,7 @@ const {
   validateCourseInput
 } = require("../utils/learningRules")
 const {
-  getLearningFilePath,
+  sendLearningFile,
   removeLearningFile,
   saveLearningFile
 } = require("../services/learningStorage")
@@ -93,6 +93,7 @@ function safeAttempt(attempt, includeResult = false) {
 }
 
 function sendError(res, error) {
+  if (error?.code === "ENOENT") return res.status(404).json({ success: false, message: "File is unavailable" })
   if (error?.status === 400) {
     return res.status(400).json({ success: false, message: error.message })
   }
@@ -656,14 +657,10 @@ exports.downloadCourseResource = async (req, res) => {
     })
     const canAccess = await courseVisibleToUser(req.user, course) || Boolean(enrolled)
     if (!canAccess) return res.status(403).json({ success: false, message: "You cannot access this resource" })
-    const filePath = getLearningFilePath(resource.key)
-    if (!filePath) return res.status(404).json({ success: false, message: "Resource is unavailable" })
     res.setHeader("X-Content-Type-Options", "nosniff")
     res.setHeader("Content-Type", resource.mimeType)
     res.setHeader("Content-Disposition", `attachment; filename="${resource.name.replace(/["\\\r\n]/g, "_")}"`)
-    res.sendFile(filePath, (error) => {
-      if (error && !res.headersSent) sendError(res, error)
-    })
+    await sendLearningFile(res, resource.key)
   } catch (error) {
     sendError(res, error)
   }
@@ -675,14 +672,11 @@ exports.getCourseThumbnail = async (req, res) => {
     if (!course || !course.thumbnailKey) return res.status(404).end()
     if (!(await courseVisibleToUser(req.user, course))) return res.status(403).end()
     const resource = course.resources.find((item) => item.key === course.thumbnailKey)
-    const filePath = getLearningFilePath(course.thumbnailKey)
-    if (!resource || !filePath) return res.status(404).end()
+    if (!resource) return res.status(404).end()
     res.setHeader("X-Content-Type-Options", "nosniff")
     res.setHeader("Content-Type", resource.mimeType)
     res.setHeader("Cache-Control", "private, max-age=300")
-    res.sendFile(filePath, (error) => {
-      if (error && !res.headersSent) sendError(res, error)
-    })
+    await sendLearningFile(res, course.thumbnailKey)
   } catch (error) {
     sendError(res, error)
   }
@@ -1442,13 +1436,9 @@ exports.downloadAssignmentRevision = async (req, res) => {
         !(await canManageEnrollment(req.user, { employee: submission.employee }))) {
       return res.status(403).json({ success: false, message: "Access denied" })
     }
-    const filePath = getLearningFilePath(revision.fileKey)
-    if (!filePath) return res.status(404).json({ success: false, message: "File is unavailable" })
     res.setHeader("X-Content-Type-Options", "nosniff")
     res.setHeader("Content-Type", revision.mimeType || "application/octet-stream")
-    res.download(filePath, revision.fileName || "assignment-submission", (error) => {
-      if (error && !res.headersSent) sendError(res, error)
-    })
+    await sendLearningFile(res, revision.fileKey, revision.fileName || "assignment-submission")
   } catch (error) {
     sendError(res, error)
   }

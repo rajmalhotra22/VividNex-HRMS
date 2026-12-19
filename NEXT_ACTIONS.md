@@ -4,6 +4,12 @@
 
 ## Resume here
 
+Follow [the deployment report](FINAL_DEPLOYMENT_REPORT.md) for the 19 December handoff. The published static site needs SPA fallback routing. Configure durable private storage, Atlas networking, the exact frontend origin and the API prefix before accepting uploads or relying on sessions. Verify third-party cookie restrictions or use a same-site setup. Live provider checks, production database access, credential changes, publishing and purchasing require separate authorization.
+
+The interrupted document checks below are complete. The latest isolated account suite intercepts provider requests in memory, forces a MongoDB retry and uses separate synthetic client IPs for API and browser rate limits. Keep the QA run isolated. The [test report](TEST_REPORT.md) has the full command.
+
+## Previous handoff
+
 **Recovery update — 18 December 2026 (document validation resumed):**
 - Resume point: complete document version-history/original-download, Admin hold/release, HR/Manager/Employee role, correction verification and audit-trail validation.
 - Long-running intended work: isolated synthetic API/browser validation, targeted document fixes, then roadmap gap review.
@@ -13,7 +19,7 @@
 - Reproduce the local checks in [TEST_REPORT.md](TEST_REPORT.md). Only use the temporary MongoDB replica set in `qa/isolated.js` for data tests. Keep all real accounts, configured databases, email and payments out of automated runs. Do not start the configured server for QA.
 - Work through the open items in [docs/FEATURES.md](docs/FEATURES.md) alongside each [roadmap requirement](DEVELOPMENT_ROADMAP.md). Concurrent approval, policy edits, leave and roster collisions and reservation rollback passed. Account links passed in-memory preview checks. Concurrent swap review passed. Next exercise large report exports with disposable fixtures and check row limits, authorization and workbook totals. Continue with the unimplemented provider adapters only against official sandboxes or local test doubles. Recheck the remaining configuration and coverage gaps listed below. Preserve the private storage boundary.
 - Run backend tests, frontend lint and production build after each module. Extend synthetic role and browser tests. Regenerate references with `node qa/reference.js` after route or schema changes. Record results here and in both other root trackers.
-- Check configuration in [README](README.md) and the deployment guide. Reset mail is preview-only and discarded. Provider integrations, production configuration, backup rehearsal, container and CI execution remain open. Preserve existing .env files and the nested frontend repository. No deployment or push is authorized.
+- Check configuration in [README](README.md) and the deployment guide. Preview discards reset mail. The Brevo path has been checked locally with mocked responses. Provider integrations, production configuration, backup rehearsal, container and CI execution remain open. Preserve existing .env files and the root repository. No deployment or push is authorized.
 
 ## Follow-up checks
 

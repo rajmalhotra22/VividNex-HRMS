@@ -243,6 +243,9 @@ const regenerateActivationLink = async (req, res) => {
   try {
     res.set("Cache-Control", "no-store")
 
+    if (!require("mongoose").isObjectIdOrHexString(req.params.id))
+      return res.status(400).json({ message: "Invalid employee ID" })
+
     const token = crypto
       .randomBytes(32)
       .toString("hex")
@@ -389,12 +392,14 @@ const resendOtp = async (req, res) => {
 
     if (emailSent !== true) {
       return res.status(503).json({
+        emailSent: false,
         message: "Unable to send OTP. Please try again later."
       })
     }
 
     return res.status(200).json({
       success: true,
+      emailSent: true,
       message: "New OTP sent to your registered email",
       expiresIn: 300,
       resendAfter: 60

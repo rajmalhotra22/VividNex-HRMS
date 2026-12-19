@@ -72,7 +72,7 @@ function fileEndpoint(api, Model, scope) {
     const row = await Model.findOne({ ...(await scope(req.user)), _id: req.params.id })
     requireValue(row?.file?.key, "Attachment unavailable", 404)
     res.set("Cache-Control", "private, no-store")
-    res.download(getDocumentStorageProvider().resolve(row.file.key), row.file.originalName)
+    await getDocumentStorageProvider().send(res, row.file.key, row.file.originalName)
   })
 }
 function publicRow(row) {

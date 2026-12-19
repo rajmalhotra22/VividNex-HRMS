@@ -1,10 +1,12 @@
 # VividNex HRMS - Project Progress
 
-**Inspection date:** 2026-12-17
+**Inspection date:** 2026-12-19
 **Current scope:** Existing HRMS modules plus Steps 60–83 in [DEVELOPMENT_ROADMAP.md](./DEVELOPMENT_ROADMAP.md)
 **Database:** MongoDB Atlas database `vividnex_hrms`
 
 ## Current status
+
+**19 December deployment review.** [Final deployment report](FINAL_DEPLOYMENT_REPORT.md) records the Brevo migration, invitation and reset flows, employee and recruitment fixes, API, volume, browser and production configuration checks. The first isolated run reproduced an obsolete activation fixture that omitted the OTP. Its replacement now verifies real OTP handling with a simulated mailbox. The configured Atlas database and real recipients were excluded. The public frontend still needs a history fallback before users can open emailed links. The suite reached 107 passing backend tests. Browser coverage includes 101 visits across four roles. Brevo development delivery now accepts only the designated test address.
 
 The interrupted Step 61 validation and fixes are complete. Work through Step 83 is recorded below. These entries reflect the checks at each stage. Later follow-ups supersede earlier gaps. See [current coverage](docs/FEATURES.md), [test evidence](TEST_REPORT.md) and [handoff](NEXT_ACTIONS.md). The database named above was excluded from automated checks. Local packages now use Mongoose 9.13.6.
 

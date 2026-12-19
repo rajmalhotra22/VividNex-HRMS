@@ -9,7 +9,7 @@ assert.equal(services.web.ports[0], "127.0.0.1:5173:8080")
 assert.equal(services.api.ports, undefined)
 assert.equal(services.web.depends_on.api.condition, "service_healthy")
 for (const key of [
-  "MAIL_MODE","SMTP_HOST","SSO_ENABLED","HOLIDAY_PUBLISH","AZURE_DOCUMENT_CONTAINER_SAS","DOCUSIGN_ENABLED","DIGILOCKER_ENABLED","AI_ENABLED",
+  "MAIL_MODE","BREVO_API_KEY","BREVO_FROM","SMTP_HOST","SSO_ENABLED","HOLIDAY_PUBLISH","AZURE_DOCUMENT_CONTAINER_SAS","DOCUSIGN_ENABLED","DIGILOCKER_ENABLED","AI_ENABLED",
   "LOGIN_CAPTCHA",
   "ATTENDANCE_IMPORT",
   "ACTIVITY_SIGNING_KEY",

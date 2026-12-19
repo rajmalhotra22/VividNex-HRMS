@@ -2,7 +2,7 @@
 
 A JavaScript training project for managing employee workflows. The existing React and Tailwind application communicates with an Express API using a session-bound JWT cookie. Mongoose stores records in MongoDB. Private files live outside the frontend.
 
-**Start with the [test report](TEST_REPORT.md) and [feature checklist](docs/FEATURES.md).** The project has a working local baseline and open roadmap items. SMTP, identity and document partners and calendar publication are opt-in. No payment execution is implemented. See [release status](FINAL_PROJECT_STATUS.md), [provider setup](docs/PROVIDERS.md) and the [container checklist](docs/DOCKER.md). No real employee records are needed for validation.
+**Start with the [Render readiness report](FINAL_DEPLOYMENT_REPORT.md), [test report](TEST_REPORT.md) and [feature checklist](docs/FEATURES.md).** The project has a working local baseline and open roadmap items. Brevo HTTPS, SMTP, identity and document partners and calendar publication are opt-in. No payment execution is implemented. See [release status](FINAL_PROJECT_STATUS.md), [provider setup](docs/PROVIDERS.md) and the [container checklist](docs/DOCKER.md). No real employee records are needed for validation.
 
 ## Safe first run
 
@@ -30,7 +30,7 @@ Use a dedicated training database with replica-set support. Starting the normal 
 1. Set a unique JWT_SECRET, training MONGO_URI and CLIENT_URL of `http://localhost:5173` in the development environment. Keep AI_ENABLED false for local FAQ mode. Optional settings are explained in the [deployment guide](docs/DEPLOYMENT.md).
 2. In one terminal run `npm --prefix backend run dev`. Check `http://localhost:5001/ready`.
 3. In another terminal run `npm --prefix frontend run dev -- --port 5173 --strictPort`. Open `http://localhost:5173`. The default API prefix is `http://localhost:5001/api`.
-4. Use an authorized training account. The existing admin bootstrap script writes a user with a predefined identity and reads ADMIN_EMAIL and ADMIN_PASSWORD. Inspect and adapt it for an empty training environment only. The synthetic QA users disappear after the suite exits.
+4. Use an authorized training account. For a new empty training database, follow the [bootstrap steps](FINAL_DEPLOYMENT_REPORT.md). The script uses VN001, ADMIN_EMAIL, ADMIN_PASSWORD and an optional ADMIN_NAME. The synthetic QA users disappear after the suite exits.
 
 ## Reading guide
 

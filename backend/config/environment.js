@@ -1,10 +1,11 @@
 function validate(env) {
   const invalid = []
   const production = env.NODE_ENV === "production"
-  try {
-    if (env.MAIL_MODE && !["preview","smtp"].includes(env.MAIL_MODE)) invalid.push("MAIL_MODE")
-    require("../services/smtp").settings(env)
-  } catch { invalid.push("SMTP configuration") }
+  if (env.MAIL_MODE && !["preview", "smtp", "brevo"].includes(env.MAIL_MODE)) invalid.push("MAIL_MODE")
+  try { require("../services/smtp").settings(env) } catch { invalid.push("SMTP configuration") }
+  try { require("../services/brevo").settings(env) } catch { invalid.push("Brevo configuration") }
+  if (env.COOKIE_SAME_SITE && env.COOKIE_SAME_SITE !== "strict" &&
+      !(production && env.COOKIE_SAME_SITE === "none")) invalid.push("COOKIE_SAME_SITE")
   try { require("../services/sso").providers(env) } catch { invalid.push("SSO configuration") }
   const port = Number(env.PORT || 5001)
   if (!Number.isInteger(port) || port < 1 || port > 65535) invalid.push("PORT")
@@ -23,7 +24,7 @@ function validate(env) {
   } catch {
     invalid.push("CLIENT_URL")
   }
-  if (env.DOCUMENT_STORAGE_PROVIDER && !["local","azure"].includes(env.DOCUMENT_STORAGE_PROVIDER))
+  if (env.DOCUMENT_STORAGE_PROVIDER && !["local","azure","gridfs"].includes(env.DOCUMENT_STORAGE_PROVIDER))
     invalid.push("DOCUMENT_STORAGE_PROVIDER")
   if (
     env.AI_ENABLED === "true" &&

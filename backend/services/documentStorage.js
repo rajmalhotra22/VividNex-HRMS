@@ -26,13 +26,15 @@ const localProvider = {
   name: "private-local",
   save: onboardingStorage.saveOnboardingFile,
   resolve: onboardingStorage.getOnboardingFilePath,
+  read: onboardingStorage.readOnboardingFile,
+  send: onboardingStorage.sendOnboardingFile,
   remove: onboardingStorage.removeOnboardingFile
 }
 
-const providers = new Map([["local", localProvider]])
+const providers = new Map([["local", localProvider], ["gridfs", { ...localProvider, name: "gridfs" }]])
 
 // The library can move new versions to Azure without migrating older keys.
-// Receipt and helpdesk endpoints still require a private local file path.
+// Other attachments use the shared private file store (local or GridFS).
 function getLibraryProvider(key) {
   const cloud = key === undefined ? process.env.DOCUMENT_STORAGE_PROVIDER === "azure" : key.startsWith("azure-")
   if (cloud) return require("./blobStorage").create(process.env.AZURE_DOCUMENT_CONTAINER_SAS)

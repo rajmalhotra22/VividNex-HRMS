@@ -1,6 +1,6 @@
 # VividNex HRMS Development Roadmap
 
-**Updated:** 2026-12-17  
+**Updated:** 2026-12-19
 **Workspace:** Existing JavaScript MERN application (`frontend/`, `backend/`)  
 **Current phase** — Step 61 validation passed. Steps 62–83 have partial implementations. See [feature checklist](docs/FEATURES.md) and [test report](TEST_REPORT.md).
 **Rule:** A phase is not marked Verified until its applicable automated checks pass. External credentials, live-data tests, and untested interactions remain explicitly identified.
@@ -14,6 +14,8 @@
 - No environment secret values, private uploaded documents, or live employee records were inspected or modified.
 
 ## Follow-up checks
+
+**19 December 2026** — Steps 62, 71 and 81–83 now include local Brevo API simulation, OTP and account lifecycle regression tests, transaction retry checks, isolated production startup and a [Render deployment handoff](FINAL_DEPLOYMENT_REPORT.md). Live provider delivery, persistent hosting, backup recovery and the public SPA correction remain open.
 
 **Step 62/67/68/69** — Added inbox restore, event withdrawal, duplicate registration denial and asset eligibility checks. Verified allocation, acknowledgement, transfer, return, maintenance, request, approval and reallocation. Removed duplicate matching subtrees from organization search. Eight Chrome visits passed. Backend 100/100, frontend lint and build passed.
 

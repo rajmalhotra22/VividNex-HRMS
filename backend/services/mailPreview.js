@@ -2,7 +2,7 @@ const nodemailer = require("nodemailer")
 const { categories } = require("../models/Notification")
 const User = require("../models/User")
 const crypto = require("node:crypto")
-const smtp = require("./smtp")
+const emailService = require("./emailService")
 
 const {
   createOtp,
@@ -102,7 +102,7 @@ Your Employee ID: ${account.employeeId}
 
 Your account activation OTP is: ${otp}
 
-This OTP is valid for 5 minutes.
+This OTP is valid for 5 minutes. The activation link expires 24 hours after it was issued.
 
 Activate your account:
 ${url}
@@ -205,7 +205,7 @@ VividNex HR Management Team
         font-size:14px;
         color:#dc2626;
       ">
-        This OTP is valid for 5 minutes.
+        This OTP is valid for 5 minutes. The activation link expires 24 hours after it was issued.
       </p>
 
       <div style="
@@ -290,11 +290,11 @@ function preview(category, message, url) {
 // Existing notification delivery
 
 async function deliver(category, message, url, filter) {
-  if (!smtp.enabled()) {
+  if (!emailService.enabled()) {
     return module.exports.preview(category, message, url)
   }
 
-  if (url && new URL(url).origin !== process.env.CLIENT_URL) {
+  if (url && new URL(url).origin !== (process.env.CLIENT_URL || "http://localhost:5173")) {
     throw new Error("Invalid mail origin")
   }
 
@@ -303,7 +303,7 @@ async function deliver(category, message, url, filter) {
     .lean()
 
   if (account) {
-    await smtp.send(
+    await emailService.send(
       account.email,
       render(category, message, url)
     )
@@ -313,165 +313,44 @@ async function deliver(category, message, url, filter) {
 // OTP-based activation email delivery
 
 async function activation(url) {
-  let stage = "initialization"
-
   try {
-    console.log("[Activation] Email process started")
-
-    // Validate activation token
-
-    stage = "token_validation"
-
     const parsed = new URL(url)
     const token = parsed.hash.slice(1)
-
-    if (!/^[a-f0-9]{64}$/i.test(token)) {
-      throw new Error("Invalid activation link")
-    }
-
-    // Check SMTP configuration
-
-    stage = "smtp_configuration"
-
-    if (!smtp.enabled()) {
-      console.warn("[Activation] SMTP disabled - preview mode")
-
-      return module.exports.preview(
-        "Activation",
-        "Use this private link to activate your account.",
-        url
-      )
-    }
-
-    console.log("[Activation] SMTP enabled")
-
-    // Validate activation URL
-
-    stage = "url_validation"
-
     if (
-      parsed.origin !== process.env.CLIENT_URL ||
-      parsed.username ||
-      parsed.password ||
-      parsed.pathname !== "/activate"
-    ) {
-      throw new Error("Invalid activation URL")
+      !/^[a-f0-9]{64}$/i.test(token) ||
+      parsed.origin !== (process.env.CLIENT_URL || "http://localhost:5173") ||
+      parsed.username || parsed.password || parsed.pathname !== "/activate"
+    ) return false
+
+    if (!emailService.enabled()) {
+      await module.exports.preview("Activation", "Use this private link to activate your account.", url)
+      return false
     }
 
-    // Hash activation token
-
-    stage = "token_hashing"
-
-    const hashedToken = crypto
-      .createHash("sha256")
-      .update(token)
-      .digest("hex")
-
-    // Generate new OTP
-
-    stage = "otp_generation"
-
+    const hashedToken = crypto.createHash("sha256").update(token).digest("hex")
     const { otp, fields } = await createOtp()
-
-    console.log("[Activation] OTP generated")
-
-    // Store OTP with atomic cooldown
-
-    stage = "database_update"
-
+    // Only one concurrent request can reserve this code for the current link.
     const account = await User.findOneAndUpdate(
       {
         activationToken: hashedToken,
         activationExpires: { $gt: new Date() },
         accountActivated: false,
         isDeleted: { $ne: true },
-
         $or: [
-          {
-            activationOtpSentAt: {
-              $exists: false
-            }
-          },
-          {
-            activationOtpSentAt: null
-          },
-          {
-            activationOtpSentAt: {
-              $lte: new Date(
-                Date.now() - RESEND_COOLDOWN
-              )
-            }
-          }
-        ]
+          { activationOtpSentAt: null },
+          { activationOtpSentAt: { $lte: new Date(Date.now() - RESEND_COOLDOWN) } },
+        ],
       },
-      {
-        $set: fields
-      },
-      {
-        returnDocument: "after",
-        runValidators: true
-      }
-    )
-      .select("name email employeeId")
-      .lean()
+      { $set: fields },
+      { returnDocument: "after", runValidators: true }
+    ).select("name email employeeId").lean()
 
-    if (!account) {
-      console.error(
-        "[Activation] Account unavailable or OTP cooldown active"
-      )
-
-      return false
-    }
-
-    console.log("[Activation] OTP stored successfully")
-
-    // Use centralized SMTP recipient configuration
-
-    stage = "recipient_validation"
-
-    if (!smtp.recipientAllowed(account.email)) {
-      console.error(
-        "[Activation] Recipient is not authorized"
-      )
-
-      return false
-    }
-
-    // Generate email template
-
-    stage = "email_rendering"
-
-    const content = renderActivation(
-      account,
-      otp,
-      parsed.href
-    )
-
-    // Send OTP email
-
-    stage = "smtp_delivery"
-
-    console.log("[Activation] Sending OTP email")
-
-    await smtp.send(
-      account.email,
-      content
-    )
-
-    console.log(
-      "[Activation] OTP email sent successfully"
-    )
-
+    if (!account) return false
+    await emailService.send(account.email, renderActivation(account, otp, parsed.href))
     return true
-
-  } catch (error) {
-    console.error("[Activation] Email failed", {
-      stage,
-      name: error.name,
-      code: error.code || "UNKNOWN",
-      responseCode: error.responseCode || null
-    })
-
+  } catch {
+    // Provider diagnostics can contain addresses, credentials and message bodies.
+    console.error("Activation email unavailable")
     return false
   }
 }

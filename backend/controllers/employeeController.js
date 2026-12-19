@@ -3,7 +3,7 @@ const { createEmployeeAccount } = require("../services/employeeProvisioning")
 
 // Employee validation
 
-const validateEmployee = (body) => {
+const validateEmployee = (body = {}) => {
 
   if (
     typeof body.name !== "string" ||
@@ -14,7 +14,8 @@ const validateEmployee = (body) => {
 
   if (
     typeof body.email !== "string" ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+    body.email.trim().length > 254 ||
+    !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(
       body.email.trim()
     )
   ) {
@@ -92,8 +93,7 @@ const addEmployee = async (req, res) => {
       })
     }
 
-    const { employee, activationLink } =
-      await createEmployeeAccount({
+    const { employee, activationLink } = await createEmployeeAccount({
       name,
       email,
       phone,
@@ -108,10 +108,19 @@ const addEmployee = async (req, res) => {
       emergencyContact
     })
 
-    await require("../services/mailPreview").activation(activationLink)
-    res.status(201).json({
+    // The account is already durable, even if delivery fails.
+    let emailSent = false
+    try {
+      emailSent = (await require("../services/mailPreview").activation(activationLink)) === true
+    } catch {
+      console.error("Employee activation email unavailable")
+    }
+    res.set("Cache-Control", "no-store").status(201).json({
       success: true,
-      message: "Employee added successfully",
+      message: emailSent
+        ? "Employee added successfully. Activation email sent."
+        : "Employee added successfully, but email delivery was not confirmed.",
+      emailSent,
       employee: {
         id: employee._id,
         employeeId: employee.employeeId,
@@ -361,9 +370,21 @@ const updateEmployee = async (req, res) => {
       updates.dateOfBirth = null
     }
 
+    // Old mailbox links must stop working as soon as the address changes.
+    const current = await User.findOne(filter).select("email accountActivated").lean()
+    if (!current) return res.status(404).json({ message: "Employee not found or access denied" })
+    const emailChanged = current.email !== updates.email.trim().toLowerCase()
+    const change = { $set: updates }
+    if (emailChanged) {
+      change.$unset = {
+        resetPasswordToken: 1, resetPasswordExpires: 1,
+        activationToken: 1, activationExpires: 1, activationOtpHash: 1,
+        activationOtpExpires: 1, activationOtpAttempts: 1, activationOtpSentAt: 1
+      }
+    }
     const employee = await User.findOneAndUpdate(
-      filter,
-      { $set: updates },
+      { ...filter, email: current.email },
+      change,
       {
         returnDocument: "after",
         runValidators: true
@@ -378,7 +399,9 @@ const updateEmployee = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: "Employee updated successfully",
+      message: emailChanged && current.accountActivated === false
+        ? "Employee updated. Regenerate the activation link for the new email address."
+        : "Employee updated successfully",
       employee
     })
 

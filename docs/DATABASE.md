@@ -4025,6 +4025,10 @@ Indexes declared by the schema, in addition to MongoDB’s default ID index
 | `resetPasswordExpires` | Date | hidden by default |
 | `activationToken` | String | hidden by default |
 | `activationExpires` | Date | hidden by default |
+| `activationOtpHash` | String | hidden by default |
+| `activationOtpExpires` | Date | hidden by default |
+| `activationOtpAttempts` | Number | hidden by default |
+| `activationOtpSentAt` | Date | hidden by default |
 | `accountActivated` | Boolean |  |
 | `_id` | ObjectId |  |
 | `createdAt` | Date |  |

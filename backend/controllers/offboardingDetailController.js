@@ -1,4 +1,3 @@
-const fs = require("node:fs/promises")
 const mongoose = require("mongoose")
 const AssetAllocation = require("../models/AssetAllocation")
 const ExitClearance = require("../models/ExitClearance")
@@ -25,7 +24,7 @@ const {
   isEmployeeSelf
 } = require("../services/offboardingAccess")
 const {
-  getExitFilePath,
+  readExitFile,
   removeExitFile,
   saveExitFile
 } = require("../services/offboardingStorage")
@@ -961,9 +960,7 @@ const downloadOffboardingFile = async (req, res) => {
       (isAuthorizedManager(req.user, exit) &&
         file.category === "Handover")
     if (!allowed) return res.status(403).json({ success: false, message: "You are not authorized to download this private document" })
-    const filePath = getExitFilePath(file.storedName)
-    if (!filePath) return res.status(500).json({ success: false, message: "Private document reference is invalid" })
-    const content = await fs.readFile(filePath)
+    const content = await readExitFile(file.storedName)
     res.set({
       "Content-Type": file.mimeType,
       "Content-Length": String(content.length),

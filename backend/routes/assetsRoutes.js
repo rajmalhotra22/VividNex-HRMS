@@ -29,12 +29,12 @@ api.post("/:id/evidence", hr, upload, async (req, res) => {
 api.get("/:id/evidence/:file", hr, async (req, res) => {
   const row = await Evidence.findOne({ _id: req.params.file, asset: req.params.id })
   requireValue(row, "File unavailable", 404)
-  const location = getDocumentStorageProvider().resolve(row.file.key)
+  const provider = getDocumentStorageProvider()
   if (row.kind === "Photo" && req.query.preview === "1") {
     res.set("X-Content-Type-Options", "nosniff")
-    return res.type(row.file.mimeType).sendFile(location)
+    return provider.send(res.type(row.file.mimeType), row.file.key)
   }
-  return res.download(location, row.file.originalName)
+  return provider.send(res, row.file.key, row.file.originalName)
 })
 const free = ["Available", "Returned"]
 function actions(row, user) {

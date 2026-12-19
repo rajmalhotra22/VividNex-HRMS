@@ -770,6 +770,10 @@
                   "token": {
                     "type": "string"
                   },
+                  "otp": {
+                    "type": "string",
+                    "pattern": "^[0-9]{6}$"
+                  },
                   "password": {
                     "type": "string"
                   },
@@ -779,8 +783,55 @@
                 },
                 "required": [
                   "token",
+                  "otp",
                   "password",
                   "confirmPassword"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Input or business rule failed"
+          },
+          "404": {
+            "description": "Resource unavailable"
+          },
+          "409": {
+            "description": "State conflict"
+          },
+          "500": {
+            "description": "Server error"
+          },
+          "2XX": {
+            "description": "Success. See module response contract or attachment headers."
+          }
+        }
+      }
+    },
+    "/account/resend-otp": {
+      "post": {
+        "summary": "POST /account/resend-otp",
+        "tags": [
+          "account"
+        ],
+        "security": [],
+        "description": "Router access — Public. Check record-level rules in the handler.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
                 ]
               }
             }
@@ -4311,6 +4362,24 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "confirm"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "400": {
             "description": "Input or business rule failed"

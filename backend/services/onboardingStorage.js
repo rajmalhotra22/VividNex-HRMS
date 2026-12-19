@@ -1,5 +1,3 @@
-const crypto = require("node:crypto")
-const fs = require("node:fs/promises")
 const path = require("node:path")
 const multer = require("multer")
 
@@ -40,6 +38,8 @@ function matchesFileSignature(buffer, extension) {
   return false
 }
 
+const files = require("./privateFiles")("documents", STORAGE_ROOT, /^[a-f0-9]{48}\.(pdf|doc|docx|png|jpg|jpeg|webp)$/, MAX_FILE_SIZE)
+
 const uploadOnboardingFile = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_FILE_SIZE, files: 1 },
@@ -69,9 +69,7 @@ async function saveOnboardingFile(file) {
     throw error
   }
 
-  await fs.mkdir(STORAGE_ROOT, { recursive: true, mode: 0o700 })
-  const key = `${crypto.randomBytes(24).toString("hex")}${extension}`
-  await fs.writeFile(path.join(STORAGE_ROOT, key), file.buffer, { flag: "wx", mode: 0o600 })
+  const key = await files.save(file.buffer, extension)
   return {
     key,
     originalName: path.basename(file.originalname).slice(0, 180),
@@ -80,25 +78,15 @@ async function saveOnboardingFile(file) {
   }
 }
 
-function getOnboardingFilePath(key) {
-  if (typeof key !== "string" ||
-      !/^[a-f0-9]{48}\.(pdf|doc|docx|png|jpg|jpeg|webp)$/.test(key)) return null
-  const resolved = path.resolve(STORAGE_ROOT, key)
-  return resolved.startsWith(`${STORAGE_ROOT}${path.sep}`) ? resolved : null
-}
-
-async function removeOnboardingFile(key) {
-  const resolved = getOnboardingFilePath(key)
-  if (resolved) await fs.rm(resolved, { force: true })
-}
-
 module.exports = {
   MIME_TYPES,
   MAX_FILE_SIZE,
   STORAGE_ROOT,
-  getOnboardingFilePath,
+  getOnboardingFilePath: files.localPath,
+  readOnboardingFile: files.read,
+  sendOnboardingFile: files.send,
   matchesFileSignature,
-  removeOnboardingFile,
+  removeOnboardingFile: files.remove,
   saveOnboardingFile,
   uploadOnboardingFile
 }
