@@ -6,4 +6,3 @@ private-onboarding/
 .DS_Store
 private-offboarding/
 .env.*
-!.env.example

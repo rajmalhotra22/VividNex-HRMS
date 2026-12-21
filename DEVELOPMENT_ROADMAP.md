@@ -281,5 +281,5 @@ Phases are executed in numerical order. Shared infrastructure is extracted only 
 - Preserve existing data and modules; do not run destructive migrations or connect tests to the live database.
 - Use synthetic data and temporary files for tests.
 - Never send real emails, issue payments, deploy, publish jobs, or push changes without explicit approval.
-- Never add credentials to source; update `.env.example` with names and descriptions only.
+- Never add credentials to source; update the configuration reference in `docs/PROVIDERS.md` with names and descriptions only.
 - Record build/test failures and configuration requirements in `PROJECT_PROGRESS.md`.

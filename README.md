@@ -27,7 +27,7 @@ See [validation instructions](TEST_REPORT.md) to run Chrome checks. Local verifi
 
 ## Interactive development
 
-Use a dedicated training database with replica-set support. Starting the normal backend connects to MONGO_URI and initializes indexes. Check the target outside shared logs before starting. Compare the variable names in [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example) with your local configuration. Never copy examples over existing secrets.
+Use a dedicated training database with replica-set support. Starting the normal backend connects to MONGO_URI and initializes indexes. Check the target outside shared logs before starting. Check the [configuration reference](docs/PROVIDERS.md#configuration-reference) before starting either service. Keep secrets out of Git.
 
 1. Set a unique JWT_SECRET, training MONGO_URI and CLIENT_URL of `http://localhost:5173` in the development environment. Keep AI_ENABLED false for local FAQ mode. Optional settings are explained in the [deployment guide](docs/DEPLOYMENT.md).
 2. In one terminal run `npm --prefix backend run dev`. Check `http://localhost:5001/ready`.

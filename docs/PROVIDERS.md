@@ -1,6 +1,6 @@
 # Server integration setup
 
-The training profile needs no provider account. Keep the defaults in [the example](../backend/.env.example) and never copy it over an existing environment. Configure only the selected service in the server secret manager. Restart the isolated service after changes. Production flags identify runtime configuration and do not prove a connection. Use an approved sandbox and fictitious accounts first. This project has not sent live emails, created external events, posted journals, initiated payments or verified any real provider.
+The training profile needs no provider account. Review the training defaults in the configuration reference below. Configure only the selected service in the server secret manager. Restart the isolated service after changes. Production flags identify runtime configuration and do not prove a connection. Use an approved sandbox and fictitious accounts first. This project has not sent live emails, created external events, posted journals, initiated payments or verified any real provider.
 
 ## Mail and notifications
 
@@ -45,3 +45,137 @@ Payroll → statutory deduction review exports a JSON journal of approved or pai
 ## AI
 
 Use AI_ENABLED=false for local structured answers and text parsing. A reviewed HTTPS OpenAI-compatible base URL ending at the API prefix goes in AI_BASE_URL. Set AI_PROVIDER=openai-compatible, AI_MODEL, AI_API_KEY and AI_ENABLED=true on the server only. The application appends /chat/completions. Test with a mock endpoint first. Assistant requests contain allowlisted topic words. The optional recruitment action sends only recognized job vocabulary after confirmation. No résumé text or policy document is sent. An exact on-document alias is still only a suggestion. A human must review before saving.
+
+## Configuration reference
+
+Use local environment files for development and service settings for deployment. Supply your own secrets privately. Values with a VITE_ prefix are public.
+
+### Backend
+
+```dotenv
+# MongoDB
+MONGO_URI=
+
+# Authentication
+JWT_SECRET=
+# Login tokens last one day or seven days with Remember Me.
+# Set none only for a cross-site HTTPS production frontend with an exact CLIENT_URL.
+COOKIE_SAME_SITE=strict
+
+# Server
+PORT=5001
+# Optional local binding override. Leave unset on Render.
+BIND_HOST=
+NODE_ENV=development
+CLIENT_URL=http://localhost:5173
+
+# Private LMS upload storage (defaults to backend/private-learning)
+LEARNING_STORAGE_DIR=
+
+# Private onboarding document storage (defaults to backend/private-onboarding)
+ONBOARDING_STORAGE_DIR=
+
+# local requires durable directories. gridfs uses the connected DB for all new private files.
+# azure covers new managed library versions only. Older files keep their original backend.
+DOCUMENT_STORAGE_PROVIDER=local
+
+# Private offboarding document storage (defaults to backend/private-offboarding)
+OFFBOARDING_STORAGE_DIR=
+
+# Required to accept bank details. Generate a unique 32-byte key for this environment
+# and store it in the secret manager; do not use a shared or source-controlled value.
+ONBOARDING_BANK_ENCRYPTION_KEY=
+
+# Disable background notifications with false. Email defaults to memory previews.
+NOTIFICATIONS_ENABLED=true
+
+# Comma-separated employee IDs of HR or Admin finance reviewers
+FINANCE_REVIEWERS=
+
+# Stable random secret for per-survey duplicate prevention. Falls back to JWT_SECRET.
+SURVEY_SECRET=
+
+# Optional keyword-only intent routing. Disabled by default.
+AI_ENABLED=false
+AI_PROVIDER=openai-compatible
+AI_MODEL=
+AI_BASE_URL=
+AI_API_KEY=
+
+# Set only after verifying the exact reverse proxy chain.
+TRUST_PROXY_HOPS=0
+
+# Optional three-minute, one-use server login image challenge
+LOGIN_CAPTCHA=false
+
+# HR-only import of paired times into the independent review queue
+ATTENDANCE_IMPORT=false
+
+# One-time bootstrap only. Remove from the runtime after provisioning.
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+ADMIN_NAME=
+
+# Optional independent high-entropy audit key, at least 32 bytes
+ACTIVITY_SIGNING_KEY=
+
+# Optional independent 32-byte encryption key encoded as 64 hexadecimal characters
+MFA_ENCRYPTION_KEY=
+PASSWORD_MAX_AGE_DAYS=0
+
+# Preview never delivers. Use brevo with a verified sender for Render.
+MAIL_MODE=preview
+BREVO_API_KEY=
+BREVO_FROM=
+# Optional production training restriction. When present, only this mailbox can receive mail.
+# BREVO_ALLOWED_RECIPIENT=
+# Development only. Brevo permits just this mailbox or the legacy SMTP_TEST_RECIPIENT.
+BREVO_TEST_RECIPIENT=
+
+# Alternative SMTP transport and development-only test controls
+SMTP_LOCAL_TEST=false
+SMTP_ALLOW_ALL_RECIPIENTS=false
+SMTP_TEST_RECIPIENT=
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+
+# One-way company holiday publishing. Admin confirmation required.
+HOLIDAY_PUBLISH=false
+GOOGLE_CALENDAR_ID=
+GOOGLE_CALENDAR_TOKEN=
+OUTLOOK_CALENDAR_ID=
+OUTLOOK_CALENDAR_TOKEN=
+HOLIDAY_WEBHOOK_URL=
+HOLIDAY_WEBHOOK_SECRET=
+
+# Managed document library only. Private Azure container SAS URL, never exposed in Vite.
+AZURE_DOCUMENT_CONTAINER_SAS=
+
+# Requires same-origin production /api reverse proxy. Map issuer-specific sub to User ObjectId.
+SSO_ENABLED=false
+SSO_SUBJECTS=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+ENTRA_CLIENT_ID=
+ENTRA_CLIENT_SECRET=
+ENTRA_TENANT_ID=
+
+# Read-only document partners. Enable only after provider approval.
+DIGILOCKER_ENABLED=false
+DIGILOCKER_CLIENT_ID=
+DIGILOCKER_CLIENT_SECRET=
+DOCUSIGN_ENABLED=false
+DOCUSIGN_ACCOUNT_ID=
+DOCUSIGN_ORIGIN=https://demo.docusign.net
+DOCUSIGN_TOKEN=
+```
+
+### Frontend
+
+```dotenv
+# Local Vite development. For production use /api behind a proxy or the full HTTPS API prefix.
+VITE_API_URL=http://localhost:5001/api
+```
